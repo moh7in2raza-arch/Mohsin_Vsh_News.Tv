@@ -1,7 +1,10 @@
-LOGO_PATH = Path("assets/branding/vsh-logo.png")
-WATERMARK_PATH = Path("assets/branding/camel-watermark.jpg")
+_BRANDING_DIR = Path("assets/branding")
 
-from __future__ import annotations
+_LOGO_PATH = Path("assets/branding/vsh-logo.png")
+_WATERMARK_PATH = Path("assets/branding/camel-" \
+"watermark.jpg")
+
+From__future__ import annotations
 
 import math
 import sys
@@ -100,7 +103,7 @@ def _resource_root() -> Path:
     return Path(__file__).resolve().parents[4]
 
 
-class VoucherPdfService:
+class CorporateVoucherPdfService:
     def __init__(self, template_path: Path | None = None):
         self._template_path = template_path or (_resource_root() / _TEMPLATE_RELATIVE_PATH)
 
@@ -343,6 +346,3 @@ class VoucherPdfService:
             page, pymupdf.Rect(532, 600, 572, 612),
             f"{page_number} of {page_count}", 9, 7,
         )
-
-class CorporateVoucherPdfService:
-    
