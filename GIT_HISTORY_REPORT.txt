@@ -1,3 +1,8 @@
+24a6b6f Remove obsolete backups and add voucher redesign assets
+a3a0fcf Redesign dashboard UI with sidebar profile and navigation
+c17978f Phase 21 completed - schema v12 validated
+cf8c037 Update project report and packaging dependencies
+4081562 Voucher: line description (migration 0011), PDF service, dialog and view updates
 3953175 Add ADR-041 voucher template preservation
 29d0b95 Add approved payment voucher master template
 b0e2934 Freeze project bible, audits and visual mockups
@@ -23,8 +28,3 @@ a1d7661 Add migration 0009: restrict account manage permission
 e4d52e2 Add migration 0008: company settings and fiscal periods
 b300c55 Fix login window startup flow
 945de33 Phase 20: Register employee service
-5a63dca Phase 19: Employee repository migrated to PostgreSQL
-5b565bb Phase 19 recovery checkpoint
-56b6ddc Recovery checkpoint after Git restore
-02e745a Remove duplicate ADR file
-b1b1e08 Ignore audit records
