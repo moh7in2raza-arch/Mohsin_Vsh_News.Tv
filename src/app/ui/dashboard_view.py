@@ -1,6 +1,7 @@
 """Role-aware VSH NEWS TV ERP Office Management System Dashboard (Dark Glow + User Photo)."""
 from __future__ import annotations
 
+
 from datetime import datetime
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from PySide6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
     QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
+from pymupdf import layout
 
 from src.app.ui.module_shell import resolve_vsh_logo, session_role_label
 
@@ -182,45 +184,33 @@ class DashboardView(QWidget):
             btn = QPushButton(label)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.setMinimumHeight(36)
-        
-        if active:
-             btn.setStyleSheet(
-                """
-            QPushButton {
-                background:#DC2626;
-                color:white;
-                border:none;
-                border-radius:6px;
-                text-align:left;
-                padding-left:12px;
-        }
-        """)
-        
-        else:
-            btn.setStyleSheet(
-            """
-            QPushButton {
-                background:transparent;
-                color:#94A3B8;
-                border:none;
-                border-radius:6px;
-                text-align:left;
-                padding-left:12px;
-        }
-            QPushButton:hover {
-                background:#1E293B;
-                color:#F8FAFC;
-            }
-            """
-        )
+
+            if active:
+                btn.setStyleSheet(
+                    "QPushButton { background: qlineargradient(x1:0, y1:0, "
+                    "x2:1, y2:0, stop:0 #DC2626, stop:1 #991B1B); "
+                    "color: white; border: none; border-radius: 6px; "
+                    "text-align: left; padding-left: 12px; "
+                    "font-size: 12px; font-weight: bold; }"
+                )
+            else:
+                btn.setStyleSheet(
+                    f"QPushButton {{ background: transparent; color: {TEXT_MUTED}; "
+                    "border: none; border-radius: 6px; text-align: left; "
+                    "padding-left: 12px; font-size: 12px; }"
+                    f"QPushButton:hover {{ background: #1E293B; color: {TEXT_WHITE}; }}"
+                )
 
             clean_name = label.split("  ", 1)[-1]
             btn.clicked.connect(
-                lambda checked=False, n=clean_name:
-            self.module_requested.emit(n)
-        )
-            layout.addWidget(btn)   
-                
+                lambda checked=False, name=clean_name:
+                self.module_requested.emit(name)
+            )
+            layout.addWidget(btn)
+
+        layout.addStretch(1)
+        return sidebar
+
     def _build_main_content(self) -> QWidget:
         page = QWidget()
         page.setStyleSheet(f"background-color: {BG_DARK};")
@@ -369,4 +359,4 @@ class DashboardView(QWidget):
 
         self.date_label.setText(
             now.strftime("%d %b %Y").upper()
-        )  
+        )
