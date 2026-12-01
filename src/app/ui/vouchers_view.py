@@ -31,6 +31,10 @@ from src.app.application.services.voucher_pdf_service import (
     VoucherPdfError,
     VoucherPdfService,
 )
+from src.app.application.services.voucher_v2_pdf_service import (
+    VoucherV2PdfError,
+    VoucherV2PdfService,
+)
 
 _HEADERS = VOUCHER_HEADINGS
 
@@ -53,6 +57,7 @@ class VouchersView(QWidget):
         self._session = session
         self._rows = []
         self._voucher_pdf = VoucherPdfService()
+        self._voucher_pdf_v2 = VoucherV2PdfService()
         self._selected_voucher_detail = None
         self._preview_file = None
 
@@ -66,6 +71,7 @@ class VouchersView(QWidget):
         self.btn_clear_search = self._button("Clear", self._clear_search)
 
         self.btn_new = self._button("New voucher", self._new, primary=True)
+        self.btn_new_contra = self._button("New Contra", self._new_contra)
         self.btn_edit = self._button("Edit draft", self._edit_selected)
         self.btn_delete = self._button("Delete draft", self._delete_selected)
         self.btn_submit = self._button("Submit", lambda: self._move("submit"))
@@ -77,6 +83,10 @@ class VouchersView(QWidget):
         self.btn_print.setText("Export voucher")
         self.btn_print.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.btn_print.setMenu(create_export_menu(self.btn_print, self._export))
+        self.btn_pdf_v2 = self._button(
+            "Export PDF V2",
+            self._export_pdf_v2,
+        )
 
         bar = QHBoxLayout()
         bar.addWidget(QLabel("Status"))
@@ -86,8 +96,8 @@ class VouchersView(QWidget):
         bar.addWidget(self.btn_search)
         bar.addWidget(self.btn_clear_search)
         bar.addStretch()
-        for b in (self.btn_new, self.btn_edit, self.btn_delete, self.btn_submit, self.btn_approve, self.btn_back,
-                  self.btn_post, self.btn_reverse, self.btn_print):
+        for b in (self.btn_new, self.btn_new_contra, self.btn_edit, self.btn_delete, self.btn_submit, self.btn_approve, self.btn_back,
+                  self.btn_post, self.btn_reverse, self.btn_print, self.btn_pdf_v2):
             bar.addWidget(b)
 
         self.table = QListWidget()
@@ -172,6 +182,7 @@ class VouchersView(QWidget):
             return bool(status) and s.has(perm) and can_transition(status, target)
 
         self.btn_new.setEnabled(s.has(P.VOUCHER_CREATE))
+        self.btn_new_contra.setEnabled(s.has(P.VOUCHER_CREATE))
         self.btn_edit.setEnabled(
             bool(v and status == "Draft" and s.has(P.VOUCHER_EDIT_DRAFT))
         )
@@ -184,12 +195,13 @@ class VouchersView(QWidget):
         self.btn_post.setEnabled(allowed("Posted", P.VOUCHER_POST))
         self.btn_reverse.setEnabled(allowed("Reversed", P.VOUCHER_REVERSE))
         self.btn_print.setEnabled(bool(self._selected_detail))
+        self.btn_pdf_v2.setEnabled(bool(self._selected_detail))
 
     def _clear_search(self) -> None:
         self.search_input.clear()
         self.refresh()
 
-    def _new(self) -> None:
+    def _new(self, voucher_type: str | None = None) -> None:
         ok, accounts = call_service(self, self._accounts.list_accounts, self._session)
         if not ok:
             return
@@ -197,12 +209,15 @@ class VouchersView(QWidget):
             QMessageBox.information(self, "No accounts",
                                     "At least two active PostgreSQL account heads are required.")
             return
-        dialog = VoucherDialog(accounts, self)
+        dialog = VoucherDialog(accounts, self, voucher_type=voucher_type)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             ok, _ = call_service(self, self._vouchers.create_draft, self._session,
                                  **dialog.values())
             if ok:
                 self.refresh()
+
+    def _new_contra(self) -> None:
+        self._new("Contra")
 
     def _edit_selected(self) -> None:
         selected = self._selected()
@@ -329,3 +344,37 @@ class VouchersView(QWidget):
             subtitle=selected.narration or "" if selected is not None else "",
             right_cols=(3, 4),
         )
+
+    def _export_pdf_v2(self) -> None:
+        selected = self._selected()
+        if selected is None:
+            QMessageBox.information(self, "Voucher", "Select a voucher to export.")
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            f"Save {selected.voucher_type.lower()} voucher PDF V2",
+            f"{selected.voucher_no}_v2.pdf",
+            "PDF (*.pdf)",
+        )
+        if not path:
+            return
+        if not path.lower().endswith(".pdf"):
+            path += ".pdf"
+        ok, detail = call_service(
+            self,
+            self._vouchers.get_voucher,
+            self._session,
+            selected.id,
+        )
+        if not ok:
+            return
+        try:
+            self._voucher_pdf_v2.generate(
+                detail,
+                self._company.get_profile(self._session),
+                path,
+            )
+        except VoucherV2PdfError as ex:
+            QMessageBox.critical(self, "Voucher PDF V2", str(ex))
+            return
+        QMessageBox.information(self, "Saved", f"Voucher PDF V2 saved to:\n{path}")
