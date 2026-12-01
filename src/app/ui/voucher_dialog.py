@@ -36,7 +36,7 @@ def _amount(edit: QLineEdit) -> Decimal:
 class VoucherDialog(QDialog):
     """Voucher entry form. Returns plain values; the service validates them."""
 
-    def __init__(self, accounts, parent=None, voucher=None):
+    def __init__(self, accounts, parent=None, voucher=None, voucher_type=None):
         super().__init__(parent)
         self.setWindowTitle("Edit draft voucher" if voucher else "New voucher")
         self.resize(760, 480)
@@ -44,6 +44,11 @@ class VoucherDialog(QDialog):
 
         self.voucher_type = QComboBox()
         self.voucher_type.addItems(VOUCHER_TYPES)
+        if voucher_type is not None:
+            if voucher_type not in VOUCHER_TYPES:
+                raise ValueError(f"Unknown voucher type: {voucher_type}")
+            self.voucher_type.setCurrentText(voucher_type)
+            self.voucher_type.setEnabled(False)
         self.date = QDateEdit(QDate.currentDate())
         self.date.setCalendarPopup(True)
         self.date.setDisplayFormat("dd-MMM-yyyy")
@@ -66,6 +71,13 @@ class VoucherDialog(QDialog):
         form.addRow("Cheque No", self.cheque_no)
         form.addRow("Cheque Date", self.cheque_date_enabled)
         form.addRow("", self.cheque_date)
+        if voucher_type == "Contra":
+            form.addRow(
+                "Contra rule",
+                QLabel(
+                    "Debit one cash/bank account and credit a different one."
+                ),
+            )
 
         self.table = QTableWidget(0, len(VOUCHER_HEADINGS))
         self.table.setHorizontalHeaderLabels(list(VOUCHER_HEADINGS))

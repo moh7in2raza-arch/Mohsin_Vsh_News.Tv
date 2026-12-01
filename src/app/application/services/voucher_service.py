@@ -200,21 +200,7 @@ class VoucherService:
         ):
             raise VoucherError("A receipt voucher must debit a cash or bank account")
         if voucher_type == "Contra":
-            cash_debits = {
-                line.account_id for line in cash_lines if line.debit > 0
-            }
-            cash_credits = {
-                line.account_id for line in cash_lines if line.credit > 0
-            }
-            if not any(
-                debit_id != credit_id
-                for debit_id in cash_debits
-                for credit_id in cash_credits
-            ):
-                raise VoucherError(
-                    "A contra voucher must debit one cash/bank account "
-                    "and credit another"
-                )
+            VoucherService._validate_contra(lines, account_details)
         if voucher_type == "Sales":
             if not (party_name or "").strip() or not (reference_no or "").strip():
                 raise VoucherError(
@@ -255,6 +241,30 @@ class VoucherService:
                     "Purchase vouchers must debit an asset/expense and "
                     "credit cash, bank, or a payable"
                 )
+
+    @staticmethod
+    def _validate_contra(lines, account_details) -> None:
+        cash_debits = {
+            line.account_id
+            for line in lines
+            if line.debit > 0
+            and account_details[line.account_id]["header_code"] == "ASSET_CASH"
+        }
+        cash_credits = {
+            line.account_id
+            for line in lines
+            if line.credit > 0
+            and account_details[line.account_id]["header_code"] == "ASSET_CASH"
+        }
+        if not any(
+            debit_id != credit_id
+            for debit_id in cash_debits
+            for credit_id in cash_credits
+        ):
+            raise VoucherError(
+                "A contra voucher must debit one cash/bank account "
+                "and credit a different cash/bank account"
+            )
 
     def submit(self, session: Session, voucher_id: int) -> None:
         self._move(session, voucher_id, "Submitted", P.VOUCHER_SUBMIT, "voucher.submit")

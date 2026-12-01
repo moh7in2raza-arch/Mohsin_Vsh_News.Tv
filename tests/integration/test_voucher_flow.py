@@ -84,6 +84,59 @@ def test_full_voucher_lifecycle(env):
                        "voucher.post", "voucher.reverse"]
 
 
+def test_contra_voucher_posts_between_two_cash_accounts(env):
+    conn, factory, session = env
+    cash_ids = [
+        row[0]
+        for row in conn.execute(
+            """SELECT a.id
+               FROM accounts a
+               JOIN account_headers h ON h.id = a.header_id
+               WHERE h.code = %s AND a.is_active
+               ORDER BY a.id
+               LIMIT 2""",
+            ("ASSET_CASH",),
+        ).fetchall()
+    ]
+    if len(cash_ids) < 2:
+        pytest.skip("two active cash/bank accounts are required for Contra testing")
+
+    vouchers = VoucherService(factory)
+    voucher_id = vouchers.create_draft(
+        session,
+        date.today(),
+        "Cash to bank transfer",
+        [
+            {"account_id": cash_ids[0], "debit": "75.00", "credit": "0"},
+            {"account_id": cash_ids[1], "debit": "0", "credit": "75.00"},
+        ],
+        voucher_type="Contra",
+    )
+
+    detail = vouchers.get_voucher(session, voucher_id)
+    assert detail.header.voucher_type == "Contra"
+    assert detail.header.voucher_no.startswith("CV-")
+
+    vouchers.submit(session, voucher_id)
+    vouchers.approve(session, voucher_id)
+    vouchers.post(session, voucher_id)
+
+    entry = conn.execute(
+        "SELECT id, kind FROM journal_entries WHERE voucher_id = %s",
+        (voucher_id,),
+    ).fetchone()
+    assert entry is not None and entry[1] == "Posting"
+    posted_lines = conn.execute(
+        """SELECT account_id, debit, credit
+           FROM journal_lines WHERE entry_id = %s ORDER BY id""",
+        (entry[0],),
+    ).fetchall()
+    assert [(row[0], row[1], row[2]) for row in posted_lines] == [
+        (cash_ids[0], Decimal("75.00"), Decimal("0.00")),
+        (cash_ids[1], Decimal("0.00"), Decimal("75.00")),
+    ]
+
+
 def test_ledger_is_append_only(env):
     conn, factory, session = env
     accounts, vouchers = AccountService(factory), VoucherService(factory)

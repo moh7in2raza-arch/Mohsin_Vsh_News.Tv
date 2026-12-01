@@ -5,6 +5,7 @@ import pytest
 from src.app.application.services.posting_service import PostingError
 from src.app.application.services.voucher_service import VoucherError, VoucherService
 from src.app.application.session import Session
+from src.app.domain.accounting.journal import JournalLine
 from src.app.domain.security import permissions as P
 
 
@@ -38,3 +39,47 @@ def test_post_translates_posting_error_to_voucher_error():
         service.post(session, 1)
 
     assert isinstance(error.value.__cause__, PostingError)
+
+
+def test_contra_requires_different_cash_accounts_on_debit_and_credit():
+    lines = [
+        JournalLine(1, Decimal("10"), Decimal("0")),
+        JournalLine(2, Decimal("0"), Decimal("10")),
+    ]
+    account_details = {
+        1: {"header_code": "ASSET_CASH", "type": "Asset"},
+        2: {"header_code": "ASSET_CASH", "type": "Asset"},
+    }
+
+    VoucherService._validate_voucher_type(
+        "Contra", lines, account_details, "", ""
+    )
+
+
+@pytest.mark.parametrize(
+    ("lines", "account_details"),
+    [
+        (
+            [
+                JournalLine(1, Decimal("10"), Decimal("0")),
+                JournalLine(1, Decimal("0"), Decimal("10")),
+            ],
+            {1: {"header_code": "ASSET_CASH", "type": "Asset"}},
+        ),
+        (
+            [
+                JournalLine(1, Decimal("10"), Decimal("0")),
+                JournalLine(2, Decimal("0"), Decimal("10")),
+            ],
+            {
+                1: {"header_code": "ASSET_CASH", "type": "Asset"},
+                2: {"header_code": "EXPENSE_OTHER", "type": "Expense"},
+            },
+        ),
+    ],
+)
+def test_contra_rejects_same_account_or_non_cash_transfer(lines, account_details):
+    with pytest.raises(VoucherError, match="different"):
+        VoucherService._validate_voucher_type(
+            "Contra", lines, account_details, "", ""
+        )
