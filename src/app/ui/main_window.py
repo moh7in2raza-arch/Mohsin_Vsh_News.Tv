@@ -1,20 +1,16 @@
 """VSH NEWS TV dashboard and module launcher."""
 from PySide6.QtCore import Signal
+from src.app.domain.security import permissions as P
+from src.app.ui.accounts_view import AccountsView
+from src.app.ui.project_status_view import ProjectStatusView
 from PySide6.QtWidgets import (
     QHBoxLayout,
-    QLabel,
-    QListWidget,
     QMainWindow,
     QMessageBox,
-    QPushButton,
-    QStackedWidget,
     QStatusBar,
-    QVBoxLayout,
     QWidget,
 )
 
-from src.app.domain.security import permissions as P
-from src.app.ui.accounts_view import AccountsView
 from src.app.ui.admin_views import (
     CompanyProfileView,
     DatabaseBackupView,
@@ -23,7 +19,7 @@ from src.app.ui.admin_views import (
 )
 from src.app.ui.dashboard_view import DashboardView
 from src.app.ui.employees_view import EmployeesView
-from src.app.ui.module_shell import VshModuleShellWindow, session_role_label
+from src.app.ui.module_shell import VshModuleShellWindow
 from src.app.ui.reports_view import ReportsView
 from src.app.ui.vouchers_view import VouchersView
 
@@ -60,6 +56,7 @@ _MODULE_REGISTRY = {
     "Ad Schedules": (P.VOUCHER_VIEW, "hr_payroll", "Media Ad Schedules", VouchersView, "Broadcast Advertising Schedule", False),
     "Program Logs": (P.REPORT_VIEW, "hr_payroll", "Broadcast Program Logs", ReportsView, "Transmission & Program Log", False),
     "Client Billing": (P.VOUCHER_VIEW, "transactions", "Media Client Billing", VouchersView, "Agency & Client Billing", False),
+    "Project Status": (P.REPORT_VIEW, "admin", "Project Status Center", ProjectStatusView, "ERP Health Dashboard", False),
 }
 
 
@@ -80,65 +77,17 @@ class VshNewsMainWindow(QMainWindow):
 
         self._dashboard = DashboardView(session)
         self._dashboard.module_requested.connect(self._open_dashboard_module)
-
-        brand = QLabel("VSH NEWS TV")
-        brand.setObjectName("brand")
-        company = QLabel("Visionary Baluchistan\nMedia Corporation (Pvt) Ltd")
-        company.setObjectName("company")
-        company.setWordWrap(True)
-        whoami = QLabel(
-            f"User ID: {session.username}\nRole: {session_role_label(session)}"
-        )
-        whoami.setObjectName("whoami")
-        whoami.setWordWrap(True)
-
-        self._nav = QListWidget()
-        self._nav.setObjectName("nav")
-        self._nav.addItems(
-            [
-                "Home",
-                "Accounts",
-                "Employees",
-                "Vouchers",
-                "Trial Balance",
-                "Ledger",
-                "Attendance",
-                "Users & Roles",
-                "Company Profile",
-                "Backup Database",
-                "Exit",
-            ]
-        )
-        self._nav.setCurrentRow(0)
-        self._nav.itemClicked.connect(
-            lambda item: self._open_dashboard_module(item.text())
-        )
-
-        logout = QPushButton("Log out")
-        logout.setObjectName("logout")
-        logout.clicked.connect(self._logout)
-
-        panel = QWidget()
-        panel.setObjectName("nav-panel")
-        panel.setFixedWidth(245)
-        side = QVBoxLayout(panel)
-        side.setContentsMargins(0, 0, 0, 12)
-        side.setSpacing(7)
-        side.addWidget(brand)
-        side.addWidget(company)
-        side.addWidget(whoami)
-        side.addWidget(self._nav, 1)
-        side.addWidget(logout)
-
+        
         central = QWidget()
         central.setObjectName("shell")
+        
         row = QHBoxLayout(central)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(0)
-        row.addWidget(panel)
         self._stack = QStackedWidget()
         self._stack.addWidget(self._dashboard)
         row.addWidget(self._stack, 1)
+        
         self.setCentralWidget(central)
 
         status = QStatusBar()
@@ -149,27 +98,7 @@ class VshNewsMainWindow(QMainWindow):
         self.setStatusBar(status)
         self.setStyleSheet("""
             QWidget#shell { background: #1E293B; }
-            QWidget#nav-panel { background: #32101D; border-right: 2px solid #C8A96B; }
-            QLabel#brand {
-                color: #FFFFFF; font-size: 19px; font-weight: 800;
-                padding: 20px 16px 2px;
-            }
-            QLabel#company { color: #D8C5A2; font-size: 10px; padding: 0 16px 10px; }
-            QLabel#whoami {
-                color: #FFFFFF; background: #1E293B; border-top: 1px solid #DC2626;
-                border-bottom: 1px solid #DC2626; padding: 10px 16px;
-                font-size: 11px; font-weight: 600;
-            }
-            QListWidget#nav { background: #0F172A; border: 0; color: #F8FAFC; outline: 0; padding: 8px; }
-            QListWidget#nav::item { padding: 11px 12px; margin: 2px 0; border-radius: 7px; font-weight: 600; }
-            QListWidget#nav::item:selected { background: #DC2626; color: #FFFFFF; border-left: 4px solid #FACC15; }
-            QListWidget#nav::item:hover { background: #4B1427; }
-            QPushButton#logout {
-                margin: 10px 14px; padding: 10px; color: #FFFFFF;
-                background: #6A2038; border: 1px solid #C8A96B;
-                border-radius: 7px; font-weight: 700;
-            }
-            QPushButton#logout:hover { background: #842B49; }
+            
             QStatusBar {
                 background: #0F172A; color: #F8FAFC;
                 border-top: 1px solid #DC2626; font-size: 11px;
