@@ -1,7 +1,11 @@
 from datetime import date
 from decimal import Decimal
 
-from src.app.application.dto import LedgerRow, TrialBalanceRow
+from src.app.application.dto import (
+    LedgerRow,
+    PartySubledgerRow,
+    TrialBalanceRow,
+)
 from src.app.application.services.permission_service import PermissionService
 from src.app.application.session import Session
 from src.app.domain.security import permissions as P
@@ -65,3 +69,23 @@ class ReportService:
                 )
             )
         return result
+
+    def customer_subledger(
+        self, session: Session, as_of: date
+    ) -> list[PartySubledgerRow]:
+        PermissionService.require(session.permissions, P.REPORT_VIEW)
+        with self._uow_factory() as uow:
+            return [
+                PartySubledgerRow(**row)
+                for row in uow.reports.customer_subledger(as_of)
+            ]
+
+    def supplier_subledger(
+        self, session: Session, as_of: date
+    ) -> list[PartySubledgerRow]:
+        PermissionService.require(session.permissions, P.REPORT_VIEW)
+        with self._uow_factory() as uow:
+            return [
+                PartySubledgerRow(**row)
+                for row in uow.reports.supplier_subledger(as_of)
+            ]

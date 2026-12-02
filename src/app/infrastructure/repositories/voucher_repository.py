@@ -7,7 +7,7 @@ from src.app.domain.accounting.voucher_types import VOUCHER_TYPE_PREFIXES
 _HEADER_SQL = """
     SELECT h.id, h.voucher_no, h.voucher_date, h.narration, h.status,
            h.party_name, h.cheque_no, h.cheque_date, h.voucher_type,
-           h.reference_no,
+           h.reference_no, h.customer_id, h.supplier_id,
            COALESCE((SELECT SUM(debit)  FROM voucher_lines WHERE voucher_id = h.id), 0) AS debit,
            COALESCE((SELECT SUM(credit) FROM voucher_lines WHERE voucher_id = h.id), 0) AS credit
     FROM voucher_headers h
@@ -30,17 +30,19 @@ class VoucherRepository:
     def insert_header(
         self, voucher_no, voucher_date, narration, created_by,
         party_name="", cheque_no="", cheque_date=None, voucher_type="Journal",
-        reference_no="",
+        reference_no="", customer_id=None, supplier_id=None,
     ) -> int:
         row = self.conn.execute(
             """INSERT INTO voucher_headers
                    (voucher_no, voucher_date, narration, status, created_by,
-                    party_name, cheque_no, cheque_date, voucher_type, reference_no)
-               VALUES (%s, %s, %s, 'Draft', %s, %s, %s, %s, %s, %s)
+                    party_name, cheque_no, cheque_date, voucher_type, reference_no,
+                    customer_id, supplier_id)
+               VALUES (%s, %s, %s, 'Draft', %s, %s, %s, %s, %s, %s, %s, %s)
                RETURNING id""",
             (
                 voucher_no, voucher_date, narration, created_by,
                 party_name, cheque_no, cheque_date, voucher_type, reference_no,
+                customer_id, supplier_id,
             ),
         ).fetchone()
         return row[0]
@@ -67,16 +69,17 @@ class VoucherRepository:
 
     def update_draft_header(
         self, voucher_id, voucher_date, narration, party_name,
-        cheque_no, cheque_date, reference_no,
+        cheque_no, cheque_date, reference_no, customer_id=None, supplier_id=None,
     ) -> None:
         self.conn.execute(
             """UPDATE voucher_headers
                SET voucher_date = %s, narration = %s, party_name = %s,
-                   cheque_no = %s, cheque_date = %s, reference_no = %s
+                   cheque_no = %s, cheque_date = %s, reference_no = %s,
+                   customer_id = %s, supplier_id = %s
                WHERE id = %s AND status = 'Draft'""",
             (
                 voucher_date, narration, party_name, cheque_no, cheque_date,
-                reference_no, voucher_id,
+                reference_no, customer_id, supplier_id, voucher_id,
             ),
         )
 

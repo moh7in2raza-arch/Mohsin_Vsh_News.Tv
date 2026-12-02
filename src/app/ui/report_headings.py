@@ -27,6 +27,14 @@ GENERAL_LEDGER_HEADINGS = (
     "Running Bal",
 )
 
+PARTY_SUBLEDGER_HEADINGS = (
+    "Code",
+    "Name",
+    "Debit",
+    "Credit",
+    "Balance",
+)
+
 BANK_RECONCILIATION_HEADINGS = (
     "Date",
     "PV/RV No",

@@ -34,3 +34,9 @@
   effective date; current balances and reports include posted activity on and
   after that date. Existing accounts are backfilled to their earliest posted
   journal date (or the migration date when they have no postings).
+- Customer and supplier masters use independent codes and are managed with
+  `account.manage`. New Sales vouchers require an active customer and debit the
+  receivables control account; new Purchase vouchers require an active supplier
+  and credit the payables control account. Existing party names are retained
+  and linked to generated `LEGACY-C-*` / `LEGACY-S-*` master codes by migration
+  0017. Receipts and Payments can optionally link settlements to those masters.

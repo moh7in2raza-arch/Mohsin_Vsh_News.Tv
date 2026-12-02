@@ -115,3 +115,67 @@ class ReportRepository:
                   ORDER BY vh.voucher_date, je.id, jl.id""",
             (account_id, date_from, date_to, cost_center_id, cost_center_id),
         )
+
+    def customer_subledger(self, as_of) -> list[dict]:
+        return fetch_all(
+            self.conn,
+            """SELECT c.code, c.name,
+                      COALESCE(
+                          SUM(jl.debit) FILTER (
+                              WHERE ah.code = 'ASSET_RECEIVABLES'
+                          ), 0) AS debit,
+                      COALESCE(
+                          SUM(jl.credit) FILTER (
+                              WHERE ah.code = 'ASSET_RECEIVABLES'
+                          ), 0) AS credit,
+                      COALESCE(
+                          SUM(jl.debit - jl.credit) FILTER (
+                              WHERE ah.code = 'ASSET_RECEIVABLES'
+                          ), 0) AS balance
+               FROM customers c
+               LEFT JOIN voucher_headers vh
+                   ON vh.customer_id = c.id AND vh.voucher_date <= %s
+               LEFT JOIN journal_entries je ON je.voucher_id = vh.id
+               LEFT JOIN journal_lines jl ON jl.entry_id = je.id
+               LEFT JOIN accounts a ON a.id = jl.account_id
+               LEFT JOIN account_headers ah ON ah.id = a.header_id
+               GROUP BY c.id, c.code, c.name
+               HAVING COALESCE(
+                   SUM(jl.debit - jl.credit) FILTER (
+                       WHERE ah.code = 'ASSET_RECEIVABLES'
+                   ), 0) <> 0
+               ORDER BY c.code""",
+            (as_of,),
+        )
+
+    def supplier_subledger(self, as_of) -> list[dict]:
+        return fetch_all(
+            self.conn,
+            """SELECT s.code, s.name,
+                      COALESCE(
+                          SUM(jl.debit) FILTER (
+                              WHERE ah.code = 'LIABILITY_PAYABLES'
+                          ), 0) AS debit,
+                      COALESCE(
+                          SUM(jl.credit) FILTER (
+                              WHERE ah.code = 'LIABILITY_PAYABLES'
+                          ), 0) AS credit,
+                      COALESCE(
+                          SUM(jl.credit - jl.debit) FILTER (
+                              WHERE ah.code = 'LIABILITY_PAYABLES'
+                          ), 0) AS balance
+               FROM suppliers s
+               LEFT JOIN voucher_headers vh
+                   ON vh.supplier_id = s.id AND vh.voucher_date <= %s
+               LEFT JOIN journal_entries je ON je.voucher_id = vh.id
+               LEFT JOIN journal_lines jl ON jl.entry_id = je.id
+               LEFT JOIN accounts a ON a.id = jl.account_id
+               LEFT JOIN account_headers ah ON ah.id = a.header_id
+               GROUP BY s.id, s.code, s.name
+               HAVING COALESCE(
+                   SUM(jl.credit - jl.debit) FILTER (
+                       WHERE ah.code = 'LIABILITY_PAYABLES'
+                   ), 0) <> 0
+               ORDER BY s.code""",
+            (as_of,),
+        )

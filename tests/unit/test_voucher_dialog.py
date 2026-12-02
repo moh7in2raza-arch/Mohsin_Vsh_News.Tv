@@ -112,3 +112,32 @@ def test_cost_center_is_assigned_to_the_selected_voucher_line():
     finally:
         dialog.close()
         app.processEvents()
+
+
+def test_sales_voucher_uses_selected_customer_master():
+    app = QApplication.instance() or QApplication([])
+    accounts = [
+        SimpleNamespace(id=1, code="1100", name="Receivables"),
+        SimpleNamespace(id=2, code="4000", name="Sales"),
+    ]
+    customers = [{"id": 9, "code": "C-9", "name": "Northwind"}]
+    dialog = VoucherDialog(accounts, voucher_type="Sales", customers=customers)
+    try:
+        dialog.table.cellWidget(0, 0).setCurrentIndex(
+            dialog.table.cellWidget(0, 0).findData(1)
+        )
+        dialog.table.cellWidget(1, 0).setCurrentIndex(
+            dialog.table.cellWidget(1, 0).findData(2)
+        )
+        dialog.table.cellWidget(0, 3).setText("10")
+        dialog.table.cellWidget(1, 4).setText("10")
+        dialog.reference_no.setText("INV-9")
+        dialog.customer.setCurrentIndex(dialog.customer.findData(9))
+
+        values = dialog.values()
+        assert values["customer_id"] == 9
+        assert values["supplier_id"] is None
+        assert values["party_name"] == "Northwind"
+    finally:
+        dialog.close()
+        app.processEvents()

@@ -62,7 +62,9 @@ class VoucherService:
     def create_draft(self, session: Session, voucher_date: date,
                      narration: str, lines: list[dict], party_name: str = "",
                      cheque_no: str = "", cheque_date: date | None = None,
-                     voucher_type: str = "Journal", reference_no: str = "") -> int:
+                     voucher_type: str = "Journal", reference_no: str = "",
+                     customer_id: int | None = None,
+                     supplier_id: int | None = None) -> int:
         PermissionService.require(session.permissions, P.VOUCHER_CREATE)
         if not isinstance(voucher_date, date):
             raise VoucherError("Voucher date is required")
@@ -96,6 +98,9 @@ class VoucherService:
             account_details = uow.accounts.posting_details(
                 {line.account_id for line in journal_lines}
             )
+            party_name = self._resolve_party(
+                uow, voucher_type, customer_id, supplier_id, party_name
+            )
             self._validate_voucher_type(
                 voucher_type, journal_lines, account_details, party_name,
                 reference_no,
@@ -111,6 +116,8 @@ class VoucherService:
                 cheque_date,
                 voucher_type,
                 (reference_no or "").strip(),
+                customer_id,
+                supplier_id,
             )
             uow.vouchers.insert_lines(voucher_id, persisted_lines)
             uow.audit.record(session.user_id, "voucher.create", "voucher", voucher_id)
@@ -121,6 +128,7 @@ class VoucherService:
         narration: str, lines: list[dict], party_name: str = "",
         cheque_no: str = "", cheque_date: date | None = None,
         voucher_type: str | None = None, reference_no: str = "",
+        customer_id: int | None = None, supplier_id: int | None = None,
     ) -> None:
         PermissionService.require(session.permissions, P.VOUCHER_EDIT_DRAFT)
         if not isinstance(voucher_date, date):
@@ -162,6 +170,14 @@ class VoucherService:
             account_details = uow.accounts.posting_details(
                 {line.account_id for line in journal_lines}
             )
+            party_name = self._resolve_party(
+                uow,
+                header["voucher_type"],
+                customer_id,
+                supplier_id,
+                party_name,
+                allow_legacy=True,
+            )
             self._validate_voucher_type(
                 header["voucher_type"], journal_lines, account_details,
                 party_name, reference_no,
@@ -174,6 +190,8 @@ class VoucherService:
                 (cheque_no or "").strip(),
                 cheque_date,
                 (reference_no or "").strip(),
+                customer_id,
+                supplier_id,
             )
             uow.vouchers.replace_lines(voucher_id, persisted_lines)
             uow.audit.record(
@@ -229,7 +247,8 @@ class VoucherService:
                 )
             has_receivable = any(
                 line.debit > 0
-                and account_details[line.account_id]["type"] == "Asset"
+                and account_details[line.account_id]["header_code"]
+                == "ASSET_RECEIVABLES"
                 for line in lines
             )
             has_revenue = any(
@@ -239,7 +258,7 @@ class VoucherService:
             )
             if not has_receivable or not has_revenue:
                 raise VoucherError(
-                    "Sales vouchers must debit an asset and credit revenue"
+                    "Sales vouchers must debit accounts receivable and credit revenue"
                 )
         if voucher_type == "Purchase":
             if not (party_name or "").strip() or not (reference_no or "").strip():
@@ -253,15 +272,49 @@ class VoucherService:
             )
             has_settlement = any(
                 line.credit > 0
-                and account_details[line.account_id]["type"]
-                in {"Asset", "Liability"}
+                and account_details[line.account_id]["header_code"]
+                == "LIABILITY_PAYABLES"
                 for line in lines
             )
             if not has_purchase or not has_settlement:
                 raise VoucherError(
                     "Purchase vouchers must debit an asset/expense and "
-                    "credit cash, bank, or a payable"
+                    "credit an accounts-payable control account"
                 )
+
+    @staticmethod
+    def _resolve_party(
+        uow, voucher_type, customer_id, supplier_id, party_name,
+        allow_legacy=False,
+    ):
+        if customer_id is not None and supplier_id is not None:
+            raise VoucherError("A voucher cannot link both a customer and supplier")
+        if voucher_type in {"Sales", "Receipt"}:
+            if supplier_id is not None:
+                raise VoucherError("Choose a customer for this voucher")
+            if customer_id is not None:
+                party = uow.parties.get_active("customer", customer_id)
+                if party is None:
+                    raise VoucherError("Choose an active customer")
+                return party["name"]
+            if voucher_type == "Sales" and not allow_legacy:
+                raise VoucherError("Sales vouchers require an active customer")
+        elif voucher_type in {"Purchase", "Payment"}:
+            if customer_id is not None:
+                raise VoucherError("Choose a supplier for this voucher")
+            if supplier_id is not None:
+                party = uow.parties.get_active("supplier", supplier_id)
+                if party is None:
+                    raise VoucherError("Choose an active supplier")
+                return party["name"]
+            if voucher_type == "Purchase" and not allow_legacy:
+                raise VoucherError("Purchase vouchers require an active supplier")
+        elif customer_id is not None or supplier_id is not None:
+            raise VoucherError(
+                "Only Sales/Receipt vouchers can link customers and "
+                "Purchase/Payment vouchers can link suppliers"
+            )
+        return (party_name or "").strip()
 
     @staticmethod
     def _validate_contra(lines, account_details) -> None:

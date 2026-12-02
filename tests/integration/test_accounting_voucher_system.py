@@ -9,6 +9,7 @@ from psycopg import sql
 
 from src.app.application.services.account_service import AccountService
 from src.app.application.services.cost_center_service import CostCenterService
+from src.app.application.services.party_service import PartyService
 from src.app.application.services.report_service import ReportService
 from src.app.application.services.voucher_service import VoucherError, VoucherService
 from src.app.application.session import Session
@@ -228,12 +229,15 @@ def test_voucher_types_edit_soft_delete_post_and_ledger(accounting):
         date.today(),
         "Cash sale",
         [
-            {"account_id": cash.id, "debit": "25", "credit": "0"},
+            {"account_id": by_name["accounts receivable"].id, "debit": "25", "credit": "0"},
             {"account_id": sales.id, "debit": "0", "credit": "25"},
         ],
         party_name="Customer",
         voucher_type="Sales",
         reference_no="INV-S-01",
+        customer_id=PartyService(factory).create_customer(
+            session, "TEST-CUST", "Test Customer"
+        ),
     )
 
     receipt_voucher = vouchers.create_draft(
@@ -267,6 +271,9 @@ def test_voucher_types_edit_soft_delete_post_and_ledger(accounting):
         party_name="Supplier",
         voucher_type="Purchase",
         reference_no="SUP-INV-01",
+        supplier_id=PartyService(factory).create_supplier(
+            session, "TEST-SUP", "Test Supplier"
+        ),
     )
     for voucher_id, voucher_type, prefix in (
         (sales_voucher, "Sales", "SV-"),
@@ -420,4 +427,100 @@ def test_opening_balances_flow_into_trial_balance_ledger_and_account_master(
     }
     assert current["OB-1000"] == Decimal("450.00")
     assert current["OB-4000"] == Decimal("-450.00")
+
+
+def test_customer_and_supplier_subledgers_include_posted_sales_and_settlements(
+    accounting,
+):
+    _, factory, session = accounting
+    accounts = AccountService(factory)
+    vouchers = VoucherService(factory)
+    reports = ReportService(factory)
+    parties = PartyService(factory)
+    account_by_name = {
+        account.name.lower(): account
+        for account in accounts.list_accounts(session)
+    }
+    customer_id = parties.create_customer(session, "C-001", "Subledger customer")
+    supplier_id = parties.create_supplier(session, "S-001", "Subledger supplier")
+    with pytest.raises(VoucherError, match="require an active customer"):
+        vouchers.create_draft(
+            session,
+            date.today(),
+            "Unlinked sale",
+            [
+                {
+                    "account_id": account_by_name["accounts receivable"].id,
+                    "debit": "1",
+                },
+                {"account_id": account_by_name["sales revenue"].id, "credit": "1"},
+            ],
+            voucher_type="Sales",
+            reference_no="UNLINKED",
+        )
+
+    transactions = [
+        (
+            "Sales",
+            customer_id,
+            [
+                {"account_id": account_by_name["accounts receivable"].id, "debit": "100"},
+                {"account_id": account_by_name["sales revenue"].id, "credit": "100"},
+            ],
+            "INV-001",
+        ),
+        (
+            "Receipt",
+            customer_id,
+            [
+                {"account_id": account_by_name["cash in hand"].id, "debit": "30"},
+                {"account_id": account_by_name["accounts receivable"].id, "credit": "30"},
+            ],
+            "",
+        ),
+        (
+            "Purchase",
+            supplier_id,
+            [
+                {"account_id": account_by_name["rent expense"].id, "debit": "75"},
+                {"account_id": account_by_name["accounts payable"].id, "credit": "75"},
+            ],
+            "SUP-001",
+        ),
+        (
+            "Payment",
+            supplier_id,
+            [
+                {"account_id": account_by_name["accounts payable"].id, "debit": "20"},
+                {"account_id": account_by_name["cash in hand"].id, "credit": "20"},
+            ],
+            "",
+        ),
+    ]
+    for voucher_type, party_id, lines, reference in transactions:
+        customer_link = party_id if voucher_type in {"Sales", "Receipt"} else None
+        supplier_link = party_id if voucher_type in {"Purchase", "Payment"} else None
+        voucher_id = vouchers.create_draft(
+            session,
+            date.today(),
+            voucher_type,
+            lines,
+            party_name="",
+            voucher_type=voucher_type,
+            reference_no=reference,
+            customer_id=customer_link,
+            supplier_id=supplier_link,
+        )
+        vouchers.submit(session, voucher_id)
+        vouchers.approve(session, voucher_id)
+        vouchers.post(session, voucher_id)
+
+    customer_rows = reports.customer_subledger(session, date.today())
+    supplier_rows = reports.supplier_subledger(session, date.today())
+    assert [(row.code, row.balance) for row in customer_rows] == [
+        ("C-001", Decimal("70.00"))
+    ]
+    assert [(row.code, row.balance) for row in supplier_rows] == [
+        ("S-001", Decimal("55.00"))
+    ]
 

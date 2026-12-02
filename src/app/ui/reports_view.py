@@ -15,7 +15,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from src.app.ui.report_headings import GENERAL_LEDGER_HEADINGS, TRIAL_BALANCE_HEADINGS
+from src.app.ui.report_headings import (
+    GENERAL_LEDGER_HEADINGS,
+    PARTY_SUBLEDGER_HEADINGS,
+    TRIAL_BALANCE_HEADINGS,
+)
 from src.app.ui.support import (
     call_service,
     create_export_menu,
@@ -60,6 +64,8 @@ class ReportsView(QWidget):
         tabs = QTabWidget()
         tabs.addTab(self._build_trial_balance(), "Trial balance")
         tabs.addTab(self._build_ledger(), "Account ledger")
+        tabs.addTab(self._build_party_subledger("customer"), "Customer subledger")
+        tabs.addTab(self._build_party_subledger("supplier"), "Supplier subledger")
         layout = QVBoxLayout(self)
         layout.addWidget(tabs)
 
@@ -209,6 +215,42 @@ class ReportsView(QWidget):
             self, "Account ledger", _LG_HEADERS, self._lg_data(),
             file_format, subtitle=self._ledger_subtitle(), right_cols=(4, 5, 6),
         )
+
+    def _build_party_subledger(self, party_type: str) -> QWidget:
+        as_of = _date_edit(QDate.currentDate())
+        table = _table()
+        fill_table(table, PARTY_SUBLEDGER_HEADINGS, [])
+        run = QPushButton("Run")
+        run.setObjectName("primary")
+        run.clicked.connect(
+            lambda: self._run_party_subledger(party_type, as_of, table)
+        )
+        bar = QHBoxLayout()
+        bar.addWidget(QLabel("As of"))
+        bar.addWidget(as_of)
+        bar.addWidget(run)
+        bar.addStretch()
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.addLayout(bar)
+        layout.addWidget(table)
+        return page
+
+    def _run_party_subledger(self, party_type, as_of, table) -> None:
+        method = getattr(self._reports, f"{party_type}_subledger")
+        ok, rows = call_service(
+            self, method, self._session, _py(as_of)
+        )
+        if ok:
+            fill_table(
+                table,
+                PARTY_SUBLEDGER_HEADINGS,
+                [
+                    (row.code, row.name, row.debit, row.credit, row.balance)
+                    for row in rows
+                ],
+                right_cols=(2, 3, 4),
+            )
 
     def refresh(self) -> None:
         ok, accounts = call_service(self, self._accounts.list_accounts, self._session)

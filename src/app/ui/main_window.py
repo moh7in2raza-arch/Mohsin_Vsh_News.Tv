@@ -4,6 +4,7 @@ from src.app.domain.security import permissions as P
 from src.app.ui.accounts_view import AccountsView
 from src.app.ui.cost_centers_view import CostCentersView
 from src.app.ui.project_status_view import ProjectStatusView
+from src.app.ui.party_master_view import CustomersView, SuppliersView
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QMainWindow,
@@ -34,8 +35,8 @@ _MODULE_REGISTRY = {
     "Chart of accounts": (P.ACCOUNT_VIEW, "master_data", "Chart of Accounts", AccountsView, "Active Chart of Accounts", False),
     "Cost Centers": (P.COST_CENTER_MANAGE, "master_data", "Cost Centers", CostCentersView, "Cost Center Master", False),
     "Employees": (_EMPLOYEE_VIEW, "master_data", "Employee Directory", EmployeesView, "Staff & HR Master", False),
-    "Customers": (P.ACCOUNT_VIEW, "master_data", "Customers Master", AccountsView, "Receivable Sub-Ledger", False),
-    "Suppliers": (P.ACCOUNT_VIEW, "master_data", "Suppliers Master", AccountsView, "Payable Sub-Ledger", False),
+    "Customers": (P.ACCOUNT_MANAGE, "master_data", "Customers Master", CustomersView, "Receivable Sub-Ledger", False),
+    "Suppliers": (P.ACCOUNT_MANAGE, "master_data", "Suppliers Master", SuppliersView, "Payable Sub-Ledger", False),
     "Vouchers": (P.VOUCHER_VIEW, "transactions", "Vouchers & Journal Entries", VouchersView, "All Vouchers", False),
     "Payment": (P.VOUCHER_VIEW, "transactions", "Payment Vouchers", VouchersView, "Payment Vouchers", False),
     "Receipt": (P.VOUCHER_VIEW, "transactions", "Receipt Vouchers", VouchersView, "Receipt Vouchers", False),

@@ -29,6 +29,8 @@ class VoucherRow:
     cheque_date: date | None = None
     voucher_type: str = "Journal"
     reference_no: str = ""
+    customer_id: int | None = None
+    supplier_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -93,3 +95,12 @@ class LedgerRow:
     cheque_no: str = ""
     cheque_date: date | None = None
     party_name: str = ""
+
+
+@dataclass(frozen=True)
+class PartySubledgerRow:
+    code: str
+    name: str
+    debit: Decimal
+    credit: Decimal
+    balance: Decimal

@@ -54,6 +54,7 @@ class VouchersView(QWidget):
         self._vouchers = services.vouchers
         self._accounts = services.accounts
         self._cost_centers = getattr(services, "cost_centers", None)
+        self._parties = getattr(services, "parties", None)
         self._company = services.company
         self._session = session
         self._rows = []
@@ -220,8 +221,15 @@ class VouchersView(QWidget):
                                     "At least two active PostgreSQL account heads are required.")
             return
         centers = self._list_cost_centers()
+        customers = self._list_parties("customers")
+        suppliers = self._list_parties("suppliers")
         dialog = VoucherDialog(
-            accounts, self, voucher_type=voucher_type, cost_centers=centers
+            accounts,
+            self,
+            voucher_type=voucher_type,
+            cost_centers=centers,
+            customers=customers,
+            suppliers=suppliers,
         )
         if dialog.exec() == QDialog.DialogCode.Accepted:
             ok, _ = call_service(self, self._vouchers.create_draft, self._session,
@@ -255,6 +263,8 @@ class VouchersView(QWidget):
         dialog = VoucherDialog(
             accounts, self, voucher=detail,
             cost_centers=self._list_cost_centers(),
+            customers=self._list_parties("customers"),
+            suppliers=self._list_parties("suppliers"),
         )
         if dialog.exec() == QDialog.DialogCode.Accepted:
             ok, _ = call_service(
@@ -274,6 +284,13 @@ class VouchersView(QWidget):
             self, self._cost_centers.list_active, self._session
         )
         return centers if ok else []
+
+    def _list_parties(self, party_type: str):
+        if self._parties is None:
+            return []
+        method = getattr(self._parties, f"list_{party_type}")
+        ok, parties = call_service(self, method, self._session)
+        return parties if ok else []
 
     def _move(self, action: str, confirm: bool = False) -> None:
         v = self._selected()

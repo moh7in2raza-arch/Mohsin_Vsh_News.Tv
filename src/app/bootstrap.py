@@ -7,6 +7,7 @@ from src.app.application.services.auth_service import AuthService
 from src.app.application.services.company_service import CompanyService
 from src.app.application.services.cost_center_service import CostCenterService
 from src.app.application.services.employee_service import EmployeeService
+from src.app.application.services.party_service import PartyService
 from src.app.application.services.report_service import ReportService   
 from src.app.application.services.voucher_service import VoucherService
 from src.app.infrastructure.logging.setup import configure_logging
@@ -25,5 +26,6 @@ def build_services() -> Services:
         employees=EmployeeService(),
         company=CompanyService(),
         cost_centers=CostCenterService(),
+        parties=PartyService(),
     )
 

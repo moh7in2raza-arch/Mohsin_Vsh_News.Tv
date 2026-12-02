@@ -38,13 +38,15 @@ class VoucherDialog(QDialog):
 
     def __init__(
         self, accounts, parent=None, voucher=None, voucher_type=None,
-        cost_centers=None,
+        cost_centers=None, customers=None, suppliers=None,
     ):
         super().__init__(parent)
         self.setWindowTitle("Edit draft voucher" if voucher else "New voucher")
         self.resize(760, 480)
         self._accounts = accounts
         self._cost_centers = cost_centers or []
+        self._customers = customers or []
+        self._suppliers = suppliers or []
 
         self.voucher_type = QComboBox()
         self.voucher_type.addItems(VOUCHER_TYPES)
@@ -58,6 +60,20 @@ class VoucherDialog(QDialog):
         self.date.setDisplayFormat("dd-MMM-yyyy")
         self.narration = QLineEdit()
         self.party_name = QLineEdit()
+        self.customer = self._party_combo(self._customers)
+        self.supplier = self._party_combo(self._suppliers)
+        self._customer_names = {
+            party["id"]: party["name"] for party in self._customers
+        }
+        self._supplier_names = {
+            party["id"]: party["name"] for party in self._suppliers
+        }
+        self.customer.currentIndexChanged.connect(
+            lambda: self._copy_party_name(self.customer, self._customer_names)
+        )
+        self.supplier.currentIndexChanged.connect(
+            lambda: self._copy_party_name(self.supplier, self._supplier_names)
+        )
         self.reference_no = QLineEdit()
         self.cheque_no = QLineEdit()
         self.cheque_date_enabled = QCheckBox("Enter cheque date")
@@ -69,7 +85,12 @@ class VoucherDialog(QDialog):
         form = QFormLayout()
         form.addRow("Voucher type", self.voucher_type)
         form.addRow("Date", self.date)
-        form.addRow("Payee", self.party_name)
+        self.party_label = QLabel("Payee")
+        self.customer_label = QLabel("Customer")
+        self.supplier_label = QLabel("Supplier")
+        form.addRow(self.party_label, self.party_name)
+        form.addRow(self.customer_label, self.customer)
+        form.addRow(self.supplier_label, self.supplier)
         form.addRow("Invoice / reference no.", self.reference_no)
         form.addRow("Narration", self.narration)
         form.addRow("Cheque No", self.cheque_no)
@@ -123,6 +144,8 @@ class VoucherDialog(QDialog):
         layout.addLayout(tools)
         layout.addWidget(self.summary)
         layout.addWidget(self.buttons)
+        self.voucher_type.currentTextChanged.connect(self._set_party_fields)
+        self._set_party_fields(self.voucher_type.currentText())
 
         if voucher is None:
             self.add_row()
@@ -137,6 +160,8 @@ class VoucherDialog(QDialog):
                 header.voucher_date.day,
             ))
             self.party_name.setText(header.party_name)
+            self._select_party(self.customer, header.customer_id, "customer")
+            self._select_party(self.supplier, header.supplier_id, "supplier")
             self.reference_no.setText(header.reference_no)
             self.narration.setText(header.narration or "")
             self.cheque_no.setText(header.cheque_no)
@@ -150,6 +175,40 @@ class VoucherDialog(QDialog):
             for line in voucher.lines:
                 self.add_row(line)
             self.add_row()
+
+    @staticmethod
+    def _party_combo(parties):
+        combo = QComboBox()
+        combo.addItem("", None)
+        for party in parties:
+            combo.addItem(f'{party["code"]} | {party["name"]}', party["id"])
+        return combo
+
+    def _copy_party_name(self, combo, names) -> None:
+        party_id = combo.currentData()
+        if party_id in names:
+            self.party_name.setText(names[party_id])
+
+    def _select_party(self, combo, party_id, party_type) -> None:
+        if party_id is None:
+            return
+        index = combo.findData(party_id)
+        if index < 0:
+            combo.addItem(f"Unavailable {party_type} #{party_id}", party_id)
+            index = combo.count() - 1
+        combo.setCurrentIndex(index)
+
+    def _set_party_fields(self, voucher_type: str) -> None:
+        is_sale = voucher_type == "Sales"
+        is_purchase = voucher_type == "Purchase"
+        show_customer = is_sale or voucher_type == "Receipt"
+        show_supplier = is_purchase or voucher_type == "Payment"
+        self.customer_label.setVisible(show_customer)
+        self.customer.setVisible(show_customer)
+        self.supplier_label.setVisible(show_supplier)
+        self.supplier.setVisible(show_supplier)
+        self.party_label.setVisible(not (is_sale or is_purchase))
+        self.party_name.setVisible(not (is_sale or is_purchase))
 
     def add_row(self, line=None) -> None:
         row = self.table.rowCount()
@@ -282,5 +341,15 @@ class VoucherDialog(QDialog):
                 else None
             ),
             "lines": lines,
+            "customer_id": (
+                self.customer.currentData()
+                if self.voucher_type.currentText() in {"Sales", "Receipt"}
+                else None
+            ),
+            "supplier_id": (
+                self.supplier.currentData()
+                if self.voucher_type.currentText() in {"Purchase", "Payment"}
+                else None
+            ),
         }
     
