@@ -3,6 +3,9 @@ Composition root: the only place that wires infrastructure into services.
 """
 from src.app.application.context import Services
 from src.app.application.services.account_service import AccountService
+from src.app.application.services.attendance_import_service import (
+    AttendanceImportService,
+)
 from src.app.application.services.auth_service import AuthService
 from src.app.application.services.bank_reconciliation_service import BankReconciliationService
 from src.app.application.services.company_service import CompanyService
@@ -31,5 +34,6 @@ def build_services() -> Services:
         parties=PartyService(),
         tax_codes=TaxCodeService(),
         bank_reconciliation=BankReconciliationService(),
+        attendance=AttendanceImportService(),
     )
 

@@ -170,3 +170,12 @@ class BankReconciliationRow:
     voucher_date: date | None
     book_amount: Decimal | None
     status: str
+
+
+@dataclass(frozen=True)
+class AttendanceImportResult:
+    batch_id: int
+    imported_count: int
+    duplicate_count: int
+    rejected_count: int
+    status: str

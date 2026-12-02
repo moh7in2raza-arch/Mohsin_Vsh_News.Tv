@@ -2,6 +2,7 @@
 from PySide6.QtCore import Signal
 from src.app.domain.security import permissions as P
 from src.app.ui.accounts_view import AccountsView
+from src.app.ui.attendance_view import AttendanceView
 from src.app.ui.cost_centers_view import CostCentersView
 from src.app.ui.project_status_view import ProjectStatusView
 from src.app.ui.party_master_view import CustomersView, SuppliersView
@@ -51,7 +52,7 @@ _MODULE_REGISTRY = {
     "Balance Sheet": (P.REPORT_VIEW, "reports", "Balance Sheet", ReportsView, "Assets, Liabilities & Equity", True),
     "Statements": (P.REPORT_VIEW, "reconcile", "Account Statements", ReportsView, "Statement Mode", True),
     "Reconcile": (P.REPORT_VIEW, "reconcile", "Bank & Ledger Reconciliation", ReportsView, "Reconciliation Criteria", True),
-    "Attendance": (_EMPLOYEE_VIEW, "hr_payroll", "Staff Attendance", EmployeesView, "Daily Attendance Register", False),
+    "Attendance": (P.ATTENDANCE_IMPORT, "hr_payroll", "Staff Attendance", AttendanceView, "iVMS Attendance Import", False),
     "Payroll": (_EMPLOYEE_VIEW, "hr_payroll", "Monthly Payroll", EmployeesView, "Payroll Processing", False),
     "Salary Reports": (_EMPLOYEE_VIEW, "hr_payroll", "Salary Reports", EmployeesView, "Payroll Summary", False),
     "Users & Roles": (_USER_MANAGE, "admin", "Users & Roles Administration", UsersRolesView, "RBAC Security", False),

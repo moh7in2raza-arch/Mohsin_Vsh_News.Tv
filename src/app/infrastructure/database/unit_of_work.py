@@ -35,6 +35,9 @@ from src.app.infrastructure.repositories.tax_code_repository import (
 from src.app.infrastructure.repositories.bank_reconciliation_repository import (
     BankReconciliationRepository,
 )
+from src.app.infrastructure.repositories.attendance_repository import (
+    AttendanceRepository,
+)
 
 
 class UnitOfWork:
@@ -42,6 +45,12 @@ class UnitOfWork:
         self._external = connection
         self._conn = None
         self._tx = None
+
+    @property
+    def connection(self):
+        if self._conn is None:
+            raise RuntimeError("UnitOfWork has not been entered.")
+        return self._conn
 
     def __enter__(self):
         self._conn = (
@@ -64,6 +73,7 @@ class UnitOfWork:
         self.parties = PartyRepository(self._conn)
         self.tax_codes = TaxCodeRepository(self._conn)
         self.bank_reconciliation = BankReconciliationRepository(self._conn)
+        self.attendance = AttendanceRepository(self._conn)
 
         # HR
         self.employees = EmployeeRepository(self._conn)

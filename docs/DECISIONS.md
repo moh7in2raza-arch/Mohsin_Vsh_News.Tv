@@ -70,3 +70,13 @@
   20 or newer. It checks balanced and valid journal entries, overall trial
   balance equality, and key accounting foreign-key relationships. It reports
   violations without attempting automatic repairs.
+- Attendance import accepts CSV, XLS, and XLSX files with a mapped employee
+  code, either a combined local punch date/time or separate date and time
+  columns, and an optional device ID. Imports are limited to 20 MiB and 50,000
+  non-empty rows; each row is logged, and database uniqueness on employee,
+  timestamp, and device ID prevents duplicate punches. Batch counters are
+  finalized in the same transaction as the import, with imported, duplicate,
+  and rejected counts summing to the source row count. Offset-aware timestamps
+  are rejected instead of silently shifting device-local attendance times.
+  `attendance.import` is required for preview, import, and log access. Workbook
+  support uses the `openpyxl` and `xlrd` dependencies declared in `pyproject.toml`.

@@ -6,6 +6,11 @@
 - [x] Full baseline test suite: 47 passed.
 - [x] Live PostgreSQL schema version: 12.
 
+## Current verified state
+
+- [x] Attendance import implemented and committed; full suite: 105 passed.
+- [x] Live PostgreSQL schema version: 21.
+
 ## Phases
 
 - [x] Phase 1: Security and session controls (58 tests pass; schema version 13)
@@ -20,6 +25,8 @@
   - [x] 3g Bank Reconciliation (95 tests pass; schema version 20)
   - [x] 3h Live-database validation script (96 tests pass; schema version 20; live checks pass)
 - [ ] Phase 4: Attendance and payroll
+  - [x] iVMS CSV/XLS/XLSX attendance import, row validation, duplicate protection, and import logs (105 tests pass; schema version 21)
+  - [ ] Payroll salary structures, calculations, payslips, and accounting posting
 - [ ] Phase 5: HR Document Center
 - [ ] Phase 6: Backup, packaging, operations
 - [ ] Phase 7: Documentation cleanup and final report

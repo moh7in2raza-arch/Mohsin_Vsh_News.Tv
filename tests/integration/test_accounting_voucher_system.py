@@ -8,17 +8,22 @@ import pytest
 from psycopg import sql
 
 from src.app.application.services.account_service import AccountService
+from src.app.application.services.attendance_import_service import (
+    AttendanceImportService,
+)
 from src.app.application.services.bank_reconciliation_service import (
     BankReconciliationError,
     BankReconciliationService,
 )
 from src.app.application.services.cost_center_service import CostCenterService
+from src.app.application.services.employee_service import EmployeeService
 from src.app.application.services.party_service import PartyService
+from src.app.application.services.permission_service import PermissionDenied
 from src.app.application.services.tax_code_service import TaxCodeService
 from src.app.application.services.report_service import ReportService
 from src.app.application.services.voucher_service import VoucherError, VoucherService
 from src.app.application.session import Session
-from src.app.application.services.permission_service import PermissionDenied
+from src.app.domain.hr.employee import Employee
 from src.app.domain.security import permissions as P
 from src.app.infrastructure.database.connection import get_connection
 from src.app.infrastructure.database.migrator import MIGRATIONS_DIR, _NAME
@@ -601,6 +606,81 @@ def test_live_database_validator_passes_on_balanced_accounting_schema(accounting
 
     assert len(results) == 10
     assert all(passed and violations == 0 for _, passed, violations in results)
+
+
+def test_attendance_import_logs_imported_duplicate_and_invalid_rows(accounting):
+    conn, factory, session = accounting
+    conn.execute(
+        "INSERT INTO departments (code, name) VALUES ('ATT', 'Attendance Test')"
+    )
+    EmployeeService(factory).create_employee(
+        session,
+        Employee(
+            employee_id="ATT-001",
+            full_name="Attendance Test",
+            cnic="12345-1234567-1",
+            phone="03001234567",
+            email="attendance@example.com",
+            department="Attendance Test",
+            designation="Operator",
+            joining_date=date.today(),
+            salary=Decimal("1000.00"),
+            status="Active",
+        ),
+    )
+    service = AttendanceImportService(factory)
+    rows = [
+        {
+            "Employee ID": "ATT-001",
+            "Punch": "2026-03-01T08:00:00",
+            "_source_row": 2,
+        },
+        {
+            "Employee ID": "ATT-001",
+            "Punch": "2026-03-01T08:00:00",
+            "_source_row": 3,
+        },
+        {
+            "Employee ID": "UNKNOWN",
+            "Punch": "2026-03-01T08:00:00",
+            "_source_row": 4,
+        },
+        {
+            "Employee ID": "ATT-001",
+            "Punch": "not a date",
+            "_source_row": 5,
+        },
+    ]
+
+    result = service.import_rows(
+        session,
+        "iVMS-export.csv",
+        rows,
+        {
+            "employee_code": "Employee ID",
+            "punch_datetime": "Punch",
+            "punch_date": None,
+            "punch_time": None,
+            "device_id": None,
+        },
+    )
+
+    assert (result.imported_count, result.duplicate_count, result.rejected_count) == (
+        1, 1, 2,
+    )
+    assert result.status == "CompletedWithErrors"
+    log = service.list_import_rows(session, result.batch_id)
+    assert [row["status"] for row in log] == [
+        "Imported", "Duplicate", "Rejected", "Rejected",
+    ]
+    assert conn.execute(
+        "SELECT COUNT(*) FROM attendance_punches"
+    ).fetchone()[0] == 1
+    assert conn.execute(
+        """SELECT COUNT(*) FROM audit_log
+           WHERE entity = 'attendance_import_batch' AND entity_id = %s""",
+        (result.batch_id,),
+    ).fetchone()[0] == 1
 
 
 def test_customer_and_supplier_subledgers_include_posted_sales_and_settlements(
