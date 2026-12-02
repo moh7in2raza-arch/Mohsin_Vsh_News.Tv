@@ -48,6 +48,7 @@ _MODULE_REGISTRY = {
     "Receipt": (P.VOUCHER_VIEW, "transactions", "Receipt Vouchers", VouchersView, "Receipt Vouchers", False),
     "Journal": (P.VOUCHER_VIEW, "transactions", "Journal Vouchers", VouchersView, "General Journal", False),
     "Sales": (P.VOUCHER_VIEW, "transactions", "Sales Vouchers", VouchersView, "Sales & Advertising", False),
+    "Purchase": (P.VOUCHER_VIEW, "transactions", "Purchase Vouchers", VouchersView, "Purchase Vouchers", False),
     "Reports": (P.REPORT_VIEW, "reports", "Financial Reports", ReportsView, "Trial Balance & Account Ledger", True),
     "Ledger": (P.REPORT_VIEW, "reports", "General & Account Ledger", ReportsView, "Account Ledger", True),
     "Trial Balance": (P.REPORT_VIEW, "reports", "Trial Balance", ReportsView, "As-Of Date Trial Balance", True),
