@@ -11,6 +11,7 @@
 - [x] Attendance import and payroll implemented and committed; full suite: 111 passed.
 - [x] Live PostgreSQL schema version: 22.
 - [x] HR Document Center partial implementation; full suite: 120 passed; schema version remains 22.
+- [x] Phase 6a database backup/restore commands implemented with custom-format archive verification, new-database-only restore, and live integrity validation; full suite: 125 passed; schema version remains 22.
 
 ## Phases
 
@@ -33,7 +34,10 @@
   - [x] 5b Registry and generation engine: Employee Application Form only; the other 16 types are registered as pending, disabled in the UI, and rejected by the service; generation/export requires `employee.manage` and `employee.sensitive_export`; no migration (120 tests pass; schema version 22).
   - [ ] 5c Supply approved masters, mappings, required fields, and signature layouts for the 16 types listed in `docs/NEEDS_INPUT.md`.
   - [x] Output destination, no-auto-deletion, and permission decisions recorded in `docs/DECISIONS.md`. Generated HR documents use `generated/hr_documents/` by default and remain separate from employee attachments.
-- [ ] Phase 6: Backup, packaging, operations
+- [ ] Phase 6: in progress — backup/restore slice complete; packaging and clean-machine verification remain
+  - [x] 6a PostgreSQL custom-format backup, archive verification, restore to a new database only, and restore integrity validation (125 tests pass; schema version 22)
+  - [ ] 6b PyInstaller and Inno Setup install/upgrade packaging, plus clean release build script
+  - [ ] 6c Clean-machine Word/PDF/print, install/upgrade, and backup/restore checklist
 - [ ] Phase 7: Documentation cleanup and final report
 
 Update this checklist after each slice is implemented, fully tested, and committed.
