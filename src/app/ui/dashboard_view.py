@@ -57,7 +57,7 @@ class DashboardView(QWidget):
     module_requested = Signal(str)
 
     MODULES = [
-        {"title": "Master Data", "color": "#3B82F6", "icon": "▤", "items": ["Accounts", "Cost Centers", "Employees", "Customers", "Suppliers"]},
+        {"title": "Master Data", "color": "#3B82F6", "icon": "▤", "items": ["Accounts", "Cost Centers", "Tax Codes", "Employees", "Customers", "Suppliers"]},
         {"title": "Transactions", "color": "#22C55E", "icon": "⇄", "items": ["Payment", "Receipt", "Journal", "Sales"]},
         {"title": "Financial Reports", "color": "#A855F7", "icon": "📊", "items": ["Ledger", "Trial Balance", "P&L Statement", "Balance Sheet"]},
         {"title": "Statements & Reconcile", "color": "#F97316", "icon": "📄", "items": ["Statements", "Reconcile"]},

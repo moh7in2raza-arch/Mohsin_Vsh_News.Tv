@@ -55,6 +55,7 @@ class VouchersView(QWidget):
         self._accounts = services.accounts
         self._cost_centers = getattr(services, "cost_centers", None)
         self._parties = getattr(services, "parties", None)
+        self._tax_codes = getattr(services, "tax_codes", None)
         self._company = services.company
         self._session = session
         self._rows = []
@@ -223,6 +224,7 @@ class VouchersView(QWidget):
         centers = self._list_cost_centers()
         customers = self._list_parties("customers")
         suppliers = self._list_parties("suppliers")
+        tax_codes = self._list_tax_codes()
         dialog = VoucherDialog(
             accounts,
             self,
@@ -230,6 +232,7 @@ class VouchersView(QWidget):
             cost_centers=centers,
             customers=customers,
             suppliers=suppliers,
+            tax_codes=tax_codes,
         )
         if dialog.exec() == QDialog.DialogCode.Accepted:
             ok, _ = call_service(self, self._vouchers.create_draft, self._session,
@@ -265,6 +268,7 @@ class VouchersView(QWidget):
             cost_centers=self._list_cost_centers(),
             customers=self._list_parties("customers"),
             suppliers=self._list_parties("suppliers"),
+            tax_codes=self._list_tax_codes(),
         )
         if dialog.exec() == QDialog.DialogCode.Accepted:
             ok, _ = call_service(
@@ -291,6 +295,14 @@ class VouchersView(QWidget):
         method = getattr(self._parties, f"list_{party_type}")
         ok, parties = call_service(self, method, self._session)
         return parties if ok else []
+
+    def _list_tax_codes(self):
+        if self._tax_codes is None:
+            return []
+        ok, codes = call_service(
+            self, self._tax_codes.list_active, self._session
+        )
+        return codes if ok else []
 
     def _move(self, action: str, confirm: bool = False) -> None:
         v = self._selected()

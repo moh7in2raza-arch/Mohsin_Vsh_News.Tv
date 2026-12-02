@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from src.app.application.services.cost_center_service import CostCenterService
     from src.app.application.services.employee_service import EmployeeService
     from src.app.application.services.party_service import PartyService
+    from src.app.application.services.tax_code_service import TaxCodeService
     from src.app.application.services.report_service import ReportService
     from src.app.application.services.voucher_service import VoucherService
 
@@ -27,4 +28,5 @@ class Services:
     company: "CompanyService | None" = None
     cost_centers: "CostCenterService | None" = None
     parties: "PartyService | None" = None
+    tax_codes: "TaxCodeService | None" = None
 

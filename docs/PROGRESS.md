@@ -14,7 +14,7 @@
   - [x] 3a Cost centers (81 tests pass; schema version 15)
   - [x] 3b Opening balances and current balance (84 tests pass; schema version 16)
   - [x] 3c Customer/supplier subledgers (87 tests pass; schema version 17)
-  - [ ] 3d Tax codes and calculation
+  - [x] 3d Tax codes and calculation (90 tests pass; schema version 18)
   - [ ] 3e Sales/Purchase quantity, rate, and amount
   - [ ] 3f Balance Sheet and PDF export
   - [ ] 3g Bank Reconciliation

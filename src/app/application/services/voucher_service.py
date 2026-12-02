@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 from types import SimpleNamespace
 
 from src.app.application.dto import VoucherDetail, VoucherLineRow, VoucherRow
@@ -13,6 +14,7 @@ from src.app.domain.accounting.journal import (
     totals,
     validate_balanced,
 )
+from src.app.domain.accounting.money import to_decimal
 from src.app.domain.accounting.voucher_types import VOUCHER_TYPES
 from src.app.domain.security import permissions as P
 from src.app.domain.workflow import can_transition
@@ -64,7 +66,8 @@ class VoucherService:
                      cheque_no: str = "", cheque_date: date | None = None,
                      voucher_type: str = "Journal", reference_no: str = "",
                      customer_id: int | None = None,
-                     supplier_id: int | None = None) -> int:
+                     supplier_id: int | None = None,
+                     tax_code_id: int | None = None) -> int:
         PermissionService.require(session.permissions, P.VOUCHER_CREATE)
         if not isinstance(voucher_date, date):
             raise VoucherError("Voucher date is required")
@@ -105,6 +108,14 @@ class VoucherService:
                 voucher_type, journal_lines, account_details, party_name,
                 reference_no,
             )
+            tax_amount = self._apply_tax(
+                uow, voucher_type, tax_code_id, journal_lines,
+                persisted_lines, account_details,
+            )
+            try:
+                validate_balanced(journal_lines)
+            except JournalError as ex:
+                raise VoucherError(str(ex)) from None
             number = uow.vouchers.next_voucher_no(voucher_date.year, voucher_type)
             voucher_id = uow.vouchers.insert_header(
                 number,
@@ -118,6 +129,8 @@ class VoucherService:
                 (reference_no or "").strip(),
                 customer_id,
                 supplier_id,
+                tax_code_id,
+                tax_amount,
             )
             uow.vouchers.insert_lines(voucher_id, persisted_lines)
             uow.audit.record(session.user_id, "voucher.create", "voucher", voucher_id)
@@ -129,6 +142,7 @@ class VoucherService:
         cheque_no: str = "", cheque_date: date | None = None,
         voucher_type: str | None = None, reference_no: str = "",
         customer_id: int | None = None, supplier_id: int | None = None,
+        tax_code_id: int | None = None,
     ) -> None:
         PermissionService.require(session.permissions, P.VOUCHER_EDIT_DRAFT)
         if not isinstance(voucher_date, date):
@@ -182,6 +196,14 @@ class VoucherService:
                 header["voucher_type"], journal_lines, account_details,
                 party_name, reference_no,
             )
+            tax_amount = self._apply_tax(
+                uow, header["voucher_type"], tax_code_id, journal_lines,
+                persisted_lines, account_details,
+            )
+            try:
+                validate_balanced(journal_lines)
+            except JournalError as ex:
+                raise VoucherError(str(ex)) from None
             uow.vouchers.update_draft_header(
                 voucher_id,
                 voucher_date,
@@ -192,6 +214,8 @@ class VoucherService:
                 (reference_no or "").strip(),
                 customer_id,
                 supplier_id,
+                tax_code_id,
+                tax_amount,
             )
             uow.vouchers.replace_lines(voucher_id, persisted_lines)
             uow.audit.record(
@@ -218,6 +242,8 @@ class VoucherService:
                     "credit": journal_line.credit,
                     "description": str(line.get("description") or "").strip() or None,
                     "cost_center_id": journal_line.cost_center_id,
+                    "is_tax_line": False,
+                    "tax_adjustment": Decimal("0.00"),
                 }
             )
         return journal_lines, persisted_lines
@@ -315,6 +341,109 @@ class VoucherService:
                 "Purchase/Payment vouchers can link suppliers"
             )
         return (party_name or "").strip()
+
+    @staticmethod
+    def _apply_tax(
+        uow, voucher_type, tax_code_id, journal_lines,
+        persisted_lines, account_details,
+    ) -> Decimal:
+        if tax_code_id is None:
+            return Decimal("0.00")
+        if voucher_type not in {"Sales", "Purchase"}:
+            raise VoucherError("Tax codes are only available on Sales and Purchase")
+        tax_code = uow.tax_codes.get_active(tax_code_id)
+        if tax_code is None or tax_code["tax_type"] != voucher_type:
+            raise VoucherError("Choose an active tax code for this voucher type")
+        tax_account_id = tax_code["account_id"]
+        tax_account = uow.accounts.posting_details({tax_account_id}).get(
+            tax_account_id
+        )
+        expected_account_type = "Liability" if voucher_type == "Sales" else "Asset"
+        if tax_account is None or tax_account["type"] != expected_account_type:
+            raise VoucherError("Tax code uses an inactive or invalid tax account")
+
+        if voucher_type == "Sales":
+            base = sum(
+                (
+                    line.credit
+                    for line in journal_lines
+                    if account_details[line.account_id]["type"] == "Income"
+                ),
+                Decimal("0.00"),
+            )
+            control_header = "ASSET_RECEIVABLES"
+            control_side = "debit"
+            tax_side = "credit"
+        else:
+            base = sum(
+                (
+                    line.debit
+                    for line in journal_lines
+                    if account_details[line.account_id]["type"]
+                    in {"Asset", "Expense"}
+                    and account_details[line.account_id]["header_code"]
+                    != "LIABILITY_PAYABLES"
+                ),
+                Decimal("0.00"),
+            )
+            control_header = "LIABILITY_PAYABLES"
+            control_side = "credit"
+            tax_side = "debit"
+
+        control_indexes = [
+            index
+            for index, line in enumerate(journal_lines)
+            if account_details[line.account_id]["header_code"] == control_header
+            and getattr(line, control_side) > 0
+        ]
+        if len(control_indexes) != 1:
+            raise VoucherError(
+                "Tax calculation requires exactly one receivable/payable control line"
+            )
+        tax_amount = to_decimal(base * tax_code["rate"] / Decimal("100"))
+        if tax_amount == 0:
+            return tax_amount
+
+        control_index = control_indexes[0]
+        control_line = journal_lines[control_index]
+        if control_side == "debit":
+            journal_lines[control_index] = JournalLine(
+                control_line.account_id,
+                control_line.debit + tax_amount,
+                control_line.credit,
+                control_line.cost_center_id,
+            )
+            persisted_lines[control_index]["debit"] += tax_amount
+            persisted_lines[control_index]["tax_adjustment"] = tax_amount
+        else:
+            journal_lines[control_index] = JournalLine(
+                control_line.account_id,
+                control_line.debit,
+                control_line.credit + tax_amount,
+                control_line.cost_center_id,
+            )
+            persisted_lines[control_index]["credit"] += tax_amount
+            persisted_lines[control_index]["tax_adjustment"] = tax_amount
+
+        tax_line = JournalLine(
+            tax_account_id,
+            tax_amount if tax_side == "debit" else Decimal("0.00"),
+            tax_amount if tax_side == "credit" else Decimal("0.00"),
+            control_line.cost_center_id,
+        )
+        journal_lines.append(tax_line)
+        persisted_lines.append(
+            {
+                "account_id": tax_account_id,
+                "debit": tax_line.debit,
+                "credit": tax_line.credit,
+                "description": f'{voucher_type} tax: {tax_code["code"]}',
+                "cost_center_id": control_line.cost_center_id,
+                "is_tax_line": True,
+                "tax_adjustment": Decimal("0.00"),
+            }
+        )
+        return tax_amount
 
     @staticmethod
     def _validate_contra(lines, account_details) -> None:

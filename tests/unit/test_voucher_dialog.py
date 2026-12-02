@@ -117,11 +117,25 @@ def test_cost_center_is_assigned_to_the_selected_voucher_line():
 def test_sales_voucher_uses_selected_customer_master():
     app = QApplication.instance() or QApplication([])
     accounts = [
-        SimpleNamespace(id=1, code="1100", name="Receivables"),
-        SimpleNamespace(id=2, code="4000", name="Sales"),
+        SimpleNamespace(id=1, code="1100", name="Receivables", type="Asset"),
+        SimpleNamespace(id=2, code="4000", name="Sales", type="Income"),
     ]
     customers = [{"id": 9, "code": "C-9", "name": "Northwind"}]
-    dialog = VoucherDialog(accounts, voucher_type="Sales", customers=customers)
+    tax_codes = [
+        {
+            "id": 4,
+            "code": "GST",
+            "name": "Sales tax",
+            "rate": Decimal("10.00"),
+            "tax_type": "Sales",
+        }
+    ]
+    dialog = VoucherDialog(
+        accounts,
+        voucher_type="Sales",
+        customers=customers,
+        tax_codes=tax_codes,
+    )
     try:
         dialog.table.cellWidget(0, 0).setCurrentIndex(
             dialog.table.cellWidget(0, 0).findData(1)
@@ -133,11 +147,13 @@ def test_sales_voucher_uses_selected_customer_master():
         dialog.table.cellWidget(1, 4).setText("10")
         dialog.reference_no.setText("INV-9")
         dialog.customer.setCurrentIndex(dialog.customer.findData(9))
+        dialog.tax_code.setCurrentIndex(dialog.tax_code.findData(4))
 
         values = dialog.values()
         assert values["customer_id"] == 9
         assert values["supplier_id"] is None
         assert values["party_name"] == "Northwind"
+        assert "Calculated tax: 1.00" in dialog.tax_summary.text()
     finally:
         dialog.close()
         app.processEvents()

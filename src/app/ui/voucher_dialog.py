@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from src.app.domain.accounting.voucher_types import VOUCHER_TYPES
+from src.app.domain.accounting.money import to_decimal
 from src.app.ui.report_headings import VOUCHER_HEADINGS
 
 _ZERO = Decimal("0")
@@ -38,7 +39,7 @@ class VoucherDialog(QDialog):
 
     def __init__(
         self, accounts, parent=None, voucher=None, voucher_type=None,
-        cost_centers=None, customers=None, suppliers=None,
+        cost_centers=None, customers=None, suppliers=None, tax_codes=None,
     ):
         super().__init__(parent)
         self.setWindowTitle("Edit draft voucher" if voucher else "New voucher")
@@ -47,6 +48,7 @@ class VoucherDialog(QDialog):
         self._cost_centers = cost_centers or []
         self._customers = customers or []
         self._suppliers = suppliers or []
+        self._tax_codes = tax_codes or []
 
         self.voucher_type = QComboBox()
         self.voucher_type.addItems(VOUCHER_TYPES)
@@ -62,6 +64,13 @@ class VoucherDialog(QDialog):
         self.party_name = QLineEdit()
         self.customer = self._party_combo(self._customers)
         self.supplier = self._party_combo(self._suppliers)
+        self.tax_code = QComboBox()
+        self.tax_code.addItem("No tax", None)
+        for tax_code in self._tax_codes:
+            self.tax_code.addItem(
+                f'{tax_code["code"]} | {tax_code["name"]} ({tax_code["rate"]}%)',
+                tax_code["id"],
+            )
         self._customer_names = {
             party["id"]: party["name"] for party in self._customers
         }
@@ -88,9 +97,11 @@ class VoucherDialog(QDialog):
         self.party_label = QLabel("Payee")
         self.customer_label = QLabel("Customer")
         self.supplier_label = QLabel("Supplier")
+        self.tax_code_label = QLabel("Tax code")
         form.addRow(self.party_label, self.party_name)
         form.addRow(self.customer_label, self.customer)
         form.addRow(self.supplier_label, self.supplier)
+        form.addRow(self.tax_code_label, self.tax_code)
         form.addRow("Invoice / reference no.", self.reference_no)
         form.addRow("Narration", self.narration)
         form.addRow("Cheque No", self.cheque_no)
@@ -131,6 +142,8 @@ class VoucherDialog(QDialog):
         tools.addStretch()
 
         self.summary = QLabel()
+        self.tax_summary = QLabel("Calculated tax: 0.00")
+        self.tax_code.currentIndexChanged.connect(lambda *_: self._refresh())
         self.buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
@@ -143,6 +156,7 @@ class VoucherDialog(QDialog):
         layout.addWidget(self.table)
         layout.addLayout(tools)
         layout.addWidget(self.summary)
+        layout.addWidget(self.tax_summary)
         layout.addWidget(self.buttons)
         self.voucher_type.currentTextChanged.connect(self._set_party_fields)
         self._set_party_fields(self.voucher_type.currentText())
@@ -162,6 +176,15 @@ class VoucherDialog(QDialog):
             self.party_name.setText(header.party_name)
             self._select_party(self.customer, header.customer_id, "customer")
             self._select_party(self.supplier, header.supplier_id, "supplier")
+            if header.tax_code_id is not None:
+                index = self.tax_code.findData(header.tax_code_id)
+                if index < 0:
+                    self.tax_code.addItem(
+                        f"Unavailable tax code #{header.tax_code_id}",
+                        header.tax_code_id,
+                    )
+                    index = self.tax_code.count() - 1
+                self.tax_code.setCurrentIndex(index)
             self.reference_no.setText(header.reference_no)
             self.narration.setText(header.narration or "")
             self.cheque_no.setText(header.cheque_no)
@@ -173,7 +196,8 @@ class VoucherDialog(QDialog):
                     header.cheque_date.day,
                 ))
             for line in voucher.lines:
-                self.add_row(line)
+                if not line.is_tax_line:
+                    self.add_row(line)
             self.add_row()
 
     @staticmethod
@@ -207,6 +231,9 @@ class VoucherDialog(QDialog):
         self.customer.setVisible(show_customer)
         self.supplier_label.setVisible(show_supplier)
         self.supplier.setVisible(show_supplier)
+        show_tax = voucher_type in {"Sales", "Purchase"}
+        self.tax_code_label.setVisible(show_tax)
+        self.tax_code.setVisible(show_tax)
         self.party_label.setVisible(not (is_sale or is_purchase))
         self.party_name.setVisible(not (is_sale or is_purchase))
 
@@ -248,8 +275,18 @@ class VoucherDialog(QDialog):
         if line is not None:
             combo.setCurrentIndex(combo.findData(line.account_id))
             self.table.item(row, 2).setText(line.description)
-            self.table.cellWidget(row, 3).setText(str(line.debit))
-            self.table.cellWidget(row, 4).setText(str(line.credit))
+            self.table.cellWidget(row, 3).setText(
+                str(
+                    line.debit - line.tax_adjustment
+                    if line.debit > 0 else line.debit
+                )
+            )
+            self.table.cellWidget(row, 4).setText(
+                str(
+                    line.credit - line.tax_adjustment
+                    if line.credit > 0 else line.credit
+                )
+            )
         self.table.setCurrentCell(row, 0)
         self._load_cost_center(row)
         self._refresh()
@@ -319,7 +356,45 @@ class VoucherDialog(QDialog):
         self.summary.setObjectName("ok" if balanced else "bad")
         self.summary.style().unpolish(self.summary)
         self.summary.style().polish(self.summary)
+        self.tax_summary.setText(
+            f"Calculated tax: {self._calculated_tax(lines):,.2f}"
+        )
         self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(balanced)
+
+    def _calculated_tax(self, lines) -> Decimal:
+        selected_id = self.tax_code.currentData()
+        tax_code = next(
+            (
+                item for item in self._tax_codes
+                if item["id"] == selected_id
+            ),
+            None,
+        )
+        if tax_code is None:
+            return _ZERO
+        account_types = {
+            account.id: getattr(account, "type", None)
+            for account in self._accounts
+        }
+        if tax_code["tax_type"] == "Sales":
+            base = sum(
+                (
+                    line["credit"]
+                    for line in lines
+                    if account_types.get(line["account_id"]) == "Income"
+                ),
+                _ZERO,
+            )
+        else:
+            base = sum(
+                (
+                    line["debit"]
+                    for line in lines
+                    if account_types.get(line["account_id"]) in {"Asset", "Expense"}
+                ),
+                _ZERO,
+            )
+        return to_decimal(base * Decimal(tax_code["rate"]) / Decimal("100"))
 
     def values(self) -> dict:
         lines, _ = self._read()
@@ -349,6 +424,11 @@ class VoucherDialog(QDialog):
             "supplier_id": (
                 self.supplier.currentData()
                 if self.voucher_type.currentText() in {"Purchase", "Payment"}
+                else None
+            ),
+            "tax_code_id": (
+                self.tax_code.currentData()
+                if self.voucher_type.currentText() in {"Sales", "Purchase"}
                 else None
             ),
         }

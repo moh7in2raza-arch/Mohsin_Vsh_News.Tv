@@ -26,7 +26,10 @@ from src.app.application.services.employee_service import (
     EmployeeError,
 )
 from src.app.application.services.permission_service import PermissionDenied
+from src.app.application.services.cost_center_service import CostCenterError
+from src.app.application.services.party_service import PartyError
 from src.app.application.services.posting_service import PostingError
+from src.app.application.services.tax_code_service import TaxCodeError
 from src.app.application.services.voucher_service import VoucherError
 
 log = logging.getLogger(__name__)
@@ -37,6 +40,9 @@ USER_ERRORS = (
     AccountError,
     EmployeeDocumentError,
     EmployeeError,
+    CostCenterError,
+    PartyError,
+    TaxCodeError,
 )
 _RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 

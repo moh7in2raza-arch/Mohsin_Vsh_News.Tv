@@ -40,3 +40,9 @@
   and credit the payables control account. Existing party names are retained
   and linked to generated `LEGACY-C-*` / `LEGACY-S-*` master codes by migration
   0017. Receipts and Payments can optionally link settlements to those masters.
+- Tax codes are configured by Sales/Purchase type, rate (0–100%, four decimal
+  places), and an active liability/asset account respectively. Tax is rounded
+  to two decimal places from the revenue or purchase base; the service adds a
+  generated tax line and adjusts the receivable/payable control line. Draft
+  tax-line markers and adjustments allow safe recalculation when a draft is
+  edited, while the posted journal retains ordinary balanced lines.

@@ -8,6 +8,7 @@ _HEADER_SQL = """
     SELECT h.id, h.voucher_no, h.voucher_date, h.narration, h.status,
            h.party_name, h.cheque_no, h.cheque_date, h.voucher_type,
            h.reference_no, h.customer_id, h.supplier_id,
+           h.tax_code_id, h.tax_amount,
            COALESCE((SELECT SUM(debit)  FROM voucher_lines WHERE voucher_id = h.id), 0) AS debit,
            COALESCE((SELECT SUM(credit) FROM voucher_lines WHERE voucher_id = h.id), 0) AS credit
     FROM voucher_headers h
@@ -31,18 +32,20 @@ class VoucherRepository:
         self, voucher_no, voucher_date, narration, created_by,
         party_name="", cheque_no="", cheque_date=None, voucher_type="Journal",
         reference_no="", customer_id=None, supplier_id=None,
+        tax_code_id=None, tax_amount=0,
     ) -> int:
         row = self.conn.execute(
             """INSERT INTO voucher_headers
                    (voucher_no, voucher_date, narration, status, created_by,
                     party_name, cheque_no, cheque_date, voucher_type, reference_no,
-                    customer_id, supplier_id)
-               VALUES (%s, %s, %s, 'Draft', %s, %s, %s, %s, %s, %s, %s, %s)
+                    customer_id, supplier_id, tax_code_id, tax_amount)
+               VALUES (%s, %s, %s, 'Draft', %s, %s, %s, %s, %s, %s, %s, %s,
+                       %s, %s)
                RETURNING id""",
             (
                 voucher_no, voucher_date, narration, created_by,
                 party_name, cheque_no, cheque_date, voucher_type, reference_no,
-                customer_id, supplier_id,
+                customer_id, supplier_id, tax_code_id, tax_amount,
             ),
         ).fetchone()
         return row[0]
@@ -52,8 +55,8 @@ class VoucherRepository:
             cur.executemany(
                 """INSERT INTO voucher_lines
                        (voucher_id, account_id, debit, credit, description,
-                        cost_center_id)
-                   VALUES (%s, %s, %s, %s, %s, %s)""",
+                        cost_center_id, is_tax_line, tax_adjustment)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
                 [
                     (
                         voucher_id,
@@ -62,6 +65,8 @@ class VoucherRepository:
                         line["credit"],
                         line["description"],
                         line["cost_center_id"],
+                        line["is_tax_line"],
+                        line["tax_adjustment"],
                     )
                     for line in lines
                 ],
@@ -70,16 +75,19 @@ class VoucherRepository:
     def update_draft_header(
         self, voucher_id, voucher_date, narration, party_name,
         cheque_no, cheque_date, reference_no, customer_id=None, supplier_id=None,
+        tax_code_id=None, tax_amount=0,
     ) -> None:
         self.conn.execute(
             """UPDATE voucher_headers
                SET voucher_date = %s, narration = %s, party_name = %s,
                    cheque_no = %s, cheque_date = %s, reference_no = %s,
-                   customer_id = %s, supplier_id = %s
+                   customer_id = %s, supplier_id = %s,
+                   tax_code_id = %s, tax_amount = %s
                WHERE id = %s AND status = 'Draft'""",
             (
                 voucher_date, narration, party_name, cheque_no, cheque_date,
-                reference_no, customer_id, supplier_id, voucher_id,
+                reference_no, customer_id, supplier_id,
+                tax_code_id, tax_amount, voucher_id,
             ),
         )
 
@@ -102,6 +110,8 @@ class VoucherRepository:
             """SELECT l.account_id, a.code AS account_code, a.name AS account_name,
                       l.debit, l.credit, COALESCE(l.description, '') AS description,
                       l.cost_center_id,
+                      l.is_tax_line,
+                      l.tax_adjustment,
                       COALESCE(cc.code || ' | ' || cc.name, '') AS cost_center_label
                FROM voucher_lines l JOIN accounts a ON a.id = l.account_id
                LEFT JOIN cost_centers cc ON cc.id = l.cost_center_id

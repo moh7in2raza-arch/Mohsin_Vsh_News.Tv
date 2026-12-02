@@ -10,6 +10,7 @@ from psycopg import sql
 from src.app.application.services.account_service import AccountService
 from src.app.application.services.cost_center_service import CostCenterService
 from src.app.application.services.party_service import PartyService
+from src.app.application.services.tax_code_service import TaxCodeService
 from src.app.application.services.report_service import ReportService
 from src.app.application.services.voucher_service import VoucherError, VoucherService
 from src.app.application.session import Session
@@ -523,4 +524,122 @@ def test_customer_and_supplier_subledgers_include_posted_sales_and_settlements(
     assert [(row.code, row.balance) for row in supplier_rows] == [
         ("S-001", Decimal("55.00"))
     ]
+
+
+def test_tax_codes_calculate_sales_and_purchase_tax_and_recalculate_on_edit(
+    accounting,
+):
+    conn, factory, session = accounting
+    accounts = AccountService(factory)
+    vouchers = VoucherService(factory)
+    parties = PartyService(factory)
+    tax_codes = TaxCodeService(factory)
+    account_by_name = {
+        account.name.lower(): account
+        for account in accounts.list_accounts(session)
+    }
+    output_tax_account = accounts.create_account(
+        session, "TAX-S-01", "Output tax payable", "Liability"
+    )
+    input_tax_account = accounts.create_account(
+        session, "TAX-P-01", "Input tax asset", "Asset"
+    )
+    sales_tax_id = tax_codes.create(
+        session, "GST-S", "Sales GST", "Sales", "10.0000",
+        output_tax_account,
+    )
+    purchase_tax_id = tax_codes.create(
+        session, "GST-P", "Purchase GST", "Purchase", "5",
+        input_tax_account,
+    )
+    customer_id = parties.create_customer(session, "TAX-C", "Tax customer")
+    supplier_id = parties.create_supplier(session, "TAX-S", "Tax supplier")
+
+    sales_id = vouchers.create_draft(
+        session,
+        date.today(),
+        "Taxable sale",
+        [
+            {"account_id": account_by_name["accounts receivable"].id, "debit": "100"},
+            {"account_id": account_by_name["sales revenue"].id, "credit": "100"},
+        ],
+        voucher_type="Sales",
+        reference_no="TAX-INV-1",
+        customer_id=customer_id,
+        tax_code_id=sales_tax_id,
+    )
+    sales = vouchers.get_voucher(session, sales_id)
+    assert sales.header.tax_amount == Decimal("10.00")
+    assert sum(line.debit for line in sales.lines) == Decimal("110.00")
+    assert sum(line.credit for line in sales.lines) == Decimal("110.00")
+    assert sum(line.is_tax_line for line in sales.lines) == 1
+
+    base_lines = [
+        {
+            "account_id": line.account_id,
+            "debit": (
+                line.debit - line.tax_adjustment
+                if line.debit > 0 else line.debit
+            ),
+            "credit": (
+                line.credit - line.tax_adjustment
+                if line.credit > 0 else line.credit
+            ),
+            "description": line.description,
+        }
+        for line in sales.lines
+        if not line.is_tax_line
+    ]
+    vouchers.update_draft(
+        session,
+        sales_id,
+        date.today(),
+        "Taxable sale edited",
+        base_lines,
+        voucher_type="Sales",
+        reference_no="TAX-INV-1",
+        customer_id=customer_id,
+        tax_code_id=sales_tax_id,
+    )
+    edited_sales = vouchers.get_voucher(session, sales_id)
+    assert edited_sales.header.tax_amount == Decimal("10.00")
+    assert sum(line.is_tax_line for line in edited_sales.lines) == 1
+    vouchers.submit(session, sales_id)
+    vouchers.approve(session, sales_id)
+    vouchers.post(session, sales_id)
+
+    purchase_id = vouchers.create_draft(
+        session,
+        date.today(),
+        "Taxable purchase",
+        [
+            {"account_id": account_by_name["rent expense"].id, "debit": "200"},
+            {"account_id": account_by_name["accounts payable"].id, "credit": "200"},
+        ],
+        voucher_type="Purchase",
+        reference_no="TAX-PUR-1",
+        supplier_id=supplier_id,
+        tax_code_id=purchase_tax_id,
+    )
+    purchase = vouchers.get_voucher(session, purchase_id)
+    assert purchase.header.tax_amount == Decimal("10.00")
+    assert sum(line.debit for line in purchase.lines) == Decimal("210.00")
+    assert sum(line.credit for line in purchase.lines) == Decimal("210.00")
+    tax_line = next(line for line in purchase.lines if line.is_tax_line)
+    assert tax_line.account_id == input_tax_account
+    vouchers.submit(session, purchase_id)
+    vouchers.approve(session, purchase_id)
+    vouchers.post(session, purchase_id)
+    assert conn.execute(
+        """SELECT COUNT(*) FROM journal_lines jl
+           JOIN journal_entries je ON je.id = jl.entry_id
+           WHERE je.voucher_id = %s AND jl.account_id = %s""",
+        (sales_id, output_tax_account),
+    ).fetchone()[0] == 1
+    assert conn.execute(
+        """SELECT COUNT(*) FROM journal_lines jl
+           JOIN journal_entries je ON je.id = jl.entry_id
+           WHERE je.voucher_id = %s AND jl.account_id = %s""",
+        (purchase_id, input_tax_account),
+    ).fetchone()[0] == 1
 

@@ -31,6 +31,8 @@ class VoucherRow:
     reference_no: str = ""
     customer_id: int | None = None
     supplier_id: int | None = None
+    tax_code_id: int | None = None
+    tax_amount: Decimal = Decimal("0.00")
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,8 @@ class VoucherLineRow:
     description: str = ""
     cost_center_id: int | None = None
     cost_center_label: str = ""
+    is_tax_line: bool = False
+    tax_adjustment: Decimal = Decimal("0.00")
 
 
 @dataclass(frozen=True)

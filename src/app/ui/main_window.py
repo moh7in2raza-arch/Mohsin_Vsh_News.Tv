@@ -5,6 +5,7 @@ from src.app.ui.accounts_view import AccountsView
 from src.app.ui.cost_centers_view import CostCentersView
 from src.app.ui.project_status_view import ProjectStatusView
 from src.app.ui.party_master_view import CustomersView, SuppliersView
+from src.app.ui.tax_codes_view import TaxCodesView
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QMainWindow,
@@ -34,6 +35,7 @@ _MODULE_REGISTRY = {
     "Accounts": (P.ACCOUNT_VIEW, "master_data", "Chart of Accounts", AccountsView, "Active Chart of Accounts", False),
     "Chart of accounts": (P.ACCOUNT_VIEW, "master_data", "Chart of Accounts", AccountsView, "Active Chart of Accounts", False),
     "Cost Centers": (P.COST_CENTER_MANAGE, "master_data", "Cost Centers", CostCentersView, "Cost Center Master", False),
+    "Tax Codes": (P.TAX_CODE_MANAGE, "master_data", "Tax Codes", TaxCodesView, "Sales and Purchase Tax Setup", False),
     "Employees": (_EMPLOYEE_VIEW, "master_data", "Employee Directory", EmployeesView, "Staff & HR Master", False),
     "Customers": (P.ACCOUNT_MANAGE, "master_data", "Customers Master", CustomersView, "Receivable Sub-Ledger", False),
     "Suppliers": (P.ACCOUNT_MANAGE, "master_data", "Suppliers Master", SuppliersView, "Payable Sub-Ledger", False),
