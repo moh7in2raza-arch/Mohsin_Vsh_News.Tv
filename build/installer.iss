@@ -1,5 +1,6 @@
 ; Compiled by tools\build_exe.ps1 (Inno Setup 6.3+ per ADR-0001)
 [Setup]
+AppId={{4F7C1EC0-530F-4F99-82D5-73A3A07A4C1C}
 AppName=ERP Office Management
 AppVersion=0.1.0
 DefaultDirName={autopf}\ERP Office

@@ -3,7 +3,10 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
-$py = Join-Path $root "venv\Scripts\python.exe"
+$py = Join-Path $root ".venv\Scripts\python.exe"
+if (-not (Test-Path $py)) {
+    $py = Join-Path $root "venv\Scripts\python.exe"
+}
 
 # --- ADR-0001 s.2: Python 3.12, 64-bit
 if (-not (Test-Path $py)) { throw "venv not found at $py" }
@@ -36,4 +39,3 @@ Write-Host "== Inno Setup" -ForegroundColor Cyan
 if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
 
 Write-Host "Done: dist\installer\ERPOffice-Setup.exe" -ForegroundColor Green
-Name: "{autodesktop}\ERP Office"; Filename: "{app}\ERPOffice.exe"
