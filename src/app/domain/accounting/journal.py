@@ -17,6 +17,9 @@ class JournalLine:
     debit: Decimal = ZERO
     credit: Decimal = ZERO
     cost_center_id: int | None = None
+    quantity: Decimal | None = None
+    rate: Decimal | None = None
+    line_amount: Decimal = ZERO
 
 
 def make_line(
@@ -53,6 +56,14 @@ def validate_balanced(lines) -> Decimal:
 
 def reverse_lines(lines) -> list[JournalLine]:
     return [
-        JournalLine(l.account_id, l.credit, l.debit, l.cost_center_id)
+        JournalLine(
+            l.account_id,
+            l.credit,
+            l.debit,
+            l.cost_center_id,
+            l.quantity,
+            l.rate,
+            l.line_amount,
+        )
         for l in lines
     ]

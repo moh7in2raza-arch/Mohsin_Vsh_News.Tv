@@ -55,8 +55,9 @@ class VoucherRepository:
             cur.executemany(
                 """INSERT INTO voucher_lines
                        (voucher_id, account_id, debit, credit, description,
-                        cost_center_id, is_tax_line, tax_adjustment)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+                        cost_center_id, is_tax_line, tax_adjustment,
+                        quantity, rate, line_amount)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
                 [
                     (
                         voucher_id,
@@ -67,6 +68,9 @@ class VoucherRepository:
                         line["cost_center_id"],
                         line["is_tax_line"],
                         line["tax_adjustment"],
+                        line["quantity"],
+                        line["rate"],
+                        line["line_amount"],
                     )
                     for line in lines
                 ],
@@ -112,6 +116,9 @@ class VoucherRepository:
                       l.cost_center_id,
                       l.is_tax_line,
                       l.tax_adjustment,
+                      l.quantity,
+                      l.rate,
+                      l.line_amount,
                       COALESCE(cc.code || ' | ' || cc.name, '') AS cost_center_label
                FROM voucher_lines l JOIN accounts a ON a.id = l.account_id
                LEFT JOIN cost_centers cc ON cc.id = l.cost_center_id
@@ -178,8 +185,9 @@ class VoucherRepository:
         with self.conn.cursor() as cur:
             cur.executemany(
                 """INSERT INTO journal_lines
-                       (entry_id, account_id, debit, credit, cost_center_id)
-                   VALUES (%s, %s, %s, %s, %s)""",
+                       (entry_id, account_id, debit, credit, cost_center_id,
+                        quantity, rate, line_amount)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
                     [
                         (
                             entry_id,
@@ -187,6 +195,9 @@ class VoucherRepository:
                             line.debit,
                             line.credit,
                             line.cost_center_id,
+                            line.quantity,
+                            line.rate,
+                            line.line_amount,
                         )
                         for line in lines
                     ],
@@ -202,7 +213,8 @@ class VoucherRepository:
     def get_journal_lines(self, entry_id) -> list[dict]:
         return fetch_all(
             self.conn,
-            """SELECT account_id, debit, credit, cost_center_id
+            """SELECT account_id, debit, credit, cost_center_id,
+                      quantity, rate, line_amount
                FROM journal_lines WHERE entry_id = %s ORDER BY id""",
             (entry_id,),
         )

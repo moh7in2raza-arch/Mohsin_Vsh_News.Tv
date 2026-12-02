@@ -47,6 +47,9 @@ class VoucherLineRow:
     cost_center_label: str = ""
     is_tax_line: bool = False
     tax_adjustment: Decimal = Decimal("0.00")
+    quantity: Decimal | None = None
+    rate: Decimal | None = None
+    line_amount: Decimal = Decimal("0.00")
 
 
 @dataclass(frozen=True)

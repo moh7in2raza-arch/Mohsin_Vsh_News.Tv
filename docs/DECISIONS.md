@@ -46,3 +46,9 @@
   generated tax line and adjusts the receivable/payable control line. Draft
   tax-line markers and adjustments allow safe recalculation when a draft is
   edited, while the posted journal retains ordinary balanced lines.
+- Sales income lines and Purchase asset/expense lines require a positive
+  quantity and nonnegative rate, each with at most four decimal places. The
+  amount is calculated as quantity × rate and rounded to currency precision;
+  it must match the line's debit or credit. Control and generated tax lines do
+  not carry quantities. Migration 0019 stores these fields on draft voucher
+  lines and posted journal lines, preserving them through reversals.

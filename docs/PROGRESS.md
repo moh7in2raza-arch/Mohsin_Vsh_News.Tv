@@ -15,7 +15,7 @@
   - [x] 3b Opening balances and current balance (84 tests pass; schema version 16)
   - [x] 3c Customer/supplier subledgers (87 tests pass; schema version 17)
   - [x] 3d Tax codes and calculation (90 tests pass; schema version 18)
-  - [ ] 3e Sales/Purchase quantity, rate, and amount
+  - [x] 3e Sales/Purchase quantity, rate, and amount (93 tests pass; schema version 19)
   - [ ] 3f Balance Sheet and PDF export
   - [ ] 3g Bank Reconciliation
   - [ ] 3h Live-database validation script

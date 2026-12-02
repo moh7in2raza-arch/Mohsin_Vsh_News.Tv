@@ -48,6 +48,21 @@ def test_reverse_swaps_sides_and_stays_balanced():
     assert validate_balanced(reversed_) == Decimal("75.00")
 
 
+def test_reverse_preserves_quantity_and_rate_metadata():
+    line = make_line(1, "0", "30")
+    from src.app.domain.accounting.journal import JournalLine
+
+    enriched = JournalLine(
+        line.account_id, line.debit, line.credit, None,
+        Decimal("2"), Decimal("15"), Decimal("30"),
+    )
+    reversed_line = reverse_lines([enriched])[0]
+    assert reversed_line.debit == Decimal("30.00")
+    assert reversed_line.quantity == Decimal("2")
+    assert reversed_line.rate == Decimal("15")
+    assert reversed_line.line_amount == Decimal("30")
+
+
 def test_normal_balance_by_type():
     assert normal_balance_for("Asset") == "D"
     assert normal_balance_for("Income") == "C"

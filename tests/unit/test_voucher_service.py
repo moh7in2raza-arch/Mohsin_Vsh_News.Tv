@@ -5,7 +5,7 @@ import pytest
 from src.app.application.services.posting_service import PostingError
 from src.app.application.services.voucher_service import VoucherError, VoucherService
 from src.app.application.session import Session
-from src.app.domain.accounting.journal import JournalLine
+from src.app.domain.accounting.journal import JournalError, JournalLine
 from src.app.domain.security import permissions as P
 
 
@@ -83,3 +83,50 @@ def test_contra_rejects_same_account_or_non_cash_transfer(lines, account_details
         VoucherService._validate_voucher_type(
             "Contra", lines, account_details, "", ""
         )
+
+
+def test_quantity_rate_are_validated_and_line_amount_is_rounded():
+    lines, persisted = VoucherService._prepare_lines(
+        [{
+            "account_id": 1,
+            "debit": "0",
+            "credit": "10.01",
+            "quantity": "3",
+            "rate": "3.335",
+        }]
+    )
+    assert lines[0].line_amount == Decimal("10.01")
+    assert persisted[0]["line_amount"] == Decimal("10.01")
+
+    with pytest.raises(JournalError, match="Enter both quantity and rate"):
+        VoucherService._prepare_lines(
+            [{"account_id": 1, "credit": "10", "quantity": "1"}]
+        )
+    with pytest.raises(JournalError, match="Line amount must equal"):
+        VoucherService._prepare_lines(
+            [{
+                "account_id": 1, "credit": "10", "quantity": "1",
+                "rate": "10", "line_amount": "9",
+            }]
+        )
+
+
+def test_sales_and_purchase_item_lines_require_matching_quantity_rate():
+    account_details = {
+        1: {"type": "Income", "header_code": "INCOME_SALES"},
+        2: {"type": "Expense", "header_code": "EXPENSE_GENERAL"},
+    }
+    lines, persisted = VoucherService._prepare_lines(
+        [{"account_id": 1, "credit": "10"}]
+    )
+    with pytest.raises(VoucherError, match="item lines require quantity and rate"):
+        VoucherService._validate_quantity_lines(
+            "Sales", lines, persisted, account_details
+        )
+
+    lines, persisted = VoucherService._prepare_lines(
+        [{"account_id": 2, "debit": "10", "quantity": "2", "rate": "5"}]
+    )
+    VoucherService._validate_quantity_lines(
+        "Purchase", lines, persisted, account_details
+    )

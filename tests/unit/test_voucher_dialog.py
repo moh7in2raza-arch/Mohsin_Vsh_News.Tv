@@ -104,6 +104,8 @@ def test_cost_center_is_assigned_to_the_selected_voucher_line():
         )
         dialog.table.cellWidget(0, 3).setText("10")
         dialog.table.cellWidget(1, 4).setText("10")
+        dialog.quantity.setText("1")
+        dialog.rate.setText("10")
         dialog.table.setCurrentCell(0, 0)
         dialog.cost_center.setCurrentIndex(dialog.cost_center.findData(7))
         values = dialog.values()

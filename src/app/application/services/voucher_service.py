@@ -1,5 +1,5 @@
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from types import SimpleNamespace
 
 from src.app.application.dto import VoucherDetail, VoucherLineRow, VoucherRow
@@ -104,6 +104,9 @@ class VoucherService:
             party_name = self._resolve_party(
                 uow, voucher_type, customer_id, supplier_id, party_name
             )
+            self._validate_quantity_lines(
+                voucher_type, journal_lines, persisted_lines, account_details
+            )
             self._validate_voucher_type(
                 voucher_type, journal_lines, account_details, party_name,
                 reference_no,
@@ -192,6 +195,10 @@ class VoucherService:
                 party_name,
                 allow_legacy=True,
             )
+            self._validate_quantity_lines(
+                header["voucher_type"], journal_lines, persisted_lines,
+                account_details,
+            )
             self._validate_voucher_type(
                 header["voucher_type"], journal_lines, account_details,
                 party_name, reference_no,
@@ -228,11 +235,21 @@ class VoucherService:
         persisted_lines = []
         for line in lines:
             cost_center_id = line.get("cost_center_id")
+            quantity, rate, line_amount = VoucherService._quantity_values(line)
             journal_line = make_line(
                 line["account_id"],
                 line.get("debit", "0"),
                 line.get("credit", "0"),
                 cost_center_id,
+            )
+            journal_line = JournalLine(
+                journal_line.account_id,
+                journal_line.debit,
+                journal_line.credit,
+                journal_line.cost_center_id,
+                quantity,
+                rate,
+                line_amount,
             )
             journal_lines.append(journal_line)
             persisted_lines.append(
@@ -244,9 +261,76 @@ class VoucherService:
                     "cost_center_id": journal_line.cost_center_id,
                     "is_tax_line": False,
                     "tax_adjustment": Decimal("0.00"),
+                    "quantity": quantity,
+                    "rate": rate,
+                    "line_amount": line_amount,
                 }
             )
         return journal_lines, persisted_lines
+
+    @staticmethod
+    def _quantity_values(line):
+        raw_quantity = line.get("quantity")
+        raw_rate = line.get("rate")
+        if raw_quantity in (None, "") and raw_rate in (None, ""):
+            return None, None, Decimal("0.00")
+        if raw_quantity in (None, "") or raw_rate in (None, ""):
+            raise JournalError("Enter both quantity and rate")
+        try:
+            quantity = Decimal(str(raw_quantity))
+            rate = Decimal(str(raw_rate))
+        except (InvalidOperation, ValueError, TypeError):
+            raise JournalError("Quantity and rate must be valid numbers") from None
+        if (
+            not quantity.is_finite()
+            or not rate.is_finite()
+            or quantity <= 0
+            or rate < 0
+            or max(-quantity.as_tuple().exponent, 0) > 4
+            or max(-rate.as_tuple().exponent, 0) > 4
+            or len(quantity.as_tuple().digits) + quantity.as_tuple().exponent > 14
+            or len(rate.as_tuple().digits) + rate.as_tuple().exponent > 14
+        ):
+            raise JournalError(
+                "Quantity must be positive and quantity/rate support at most four decimals"
+            )
+        amount = to_decimal(quantity * rate)
+        if amount and amount.adjusted() >= 16:
+            raise JournalError("Calculated line amount exceeds supported precision")
+        supplied_amount = line.get("line_amount")
+        if supplied_amount not in (None, "") and to_decimal(supplied_amount) != amount:
+            raise JournalError("Line amount must equal quantity multiplied by rate")
+        return quantity, rate, amount
+
+    @staticmethod
+    def _validate_quantity_lines(
+        voucher_type, journal_lines, persisted_lines, account_details
+    ) -> None:
+        if voucher_type not in {"Sales", "Purchase"}:
+            if any(line.quantity is not None for line in journal_lines):
+                raise VoucherError(
+                    "Quantity and rate fields are only available on Sales and Purchase"
+                )
+            return
+        for line, persisted in zip(journal_lines, persisted_lines):
+            account = account_details[line.account_id]
+            is_item_line = (
+                voucher_type == "Sales" and account["type"] == "Income"
+            ) or (
+                voucher_type == "Purchase"
+                and account["type"] in {"Asset", "Expense"}
+                and account["header_code"] != "LIABILITY_PAYABLES"
+            )
+            if is_item_line and line.quantity is None:
+                raise VoucherError(
+                    "Sales and Purchase item lines require quantity and rate"
+                )
+            if line.quantity is not None:
+                posted_amount = line.debit + line.credit
+                if persisted["line_amount"] != posted_amount:
+                    raise VoucherError(
+                        "Line amount must equal the line's debit or credit"
+                    )
 
     @staticmethod
     def _validate_voucher_type(
@@ -412,6 +496,9 @@ class VoucherService:
                 control_line.debit + tax_amount,
                 control_line.credit,
                 control_line.cost_center_id,
+                control_line.quantity,
+                control_line.rate,
+                control_line.line_amount,
             )
             persisted_lines[control_index]["debit"] += tax_amount
             persisted_lines[control_index]["tax_adjustment"] = tax_amount
@@ -421,6 +508,9 @@ class VoucherService:
                 control_line.debit,
                 control_line.credit + tax_amount,
                 control_line.cost_center_id,
+                control_line.quantity,
+                control_line.rate,
+                control_line.line_amount,
             )
             persisted_lines[control_index]["credit"] += tax_amount
             persisted_lines[control_index]["tax_adjustment"] = tax_amount
@@ -430,6 +520,9 @@ class VoucherService:
             tax_amount if tax_side == "debit" else Decimal("0.00"),
             tax_amount if tax_side == "credit" else Decimal("0.00"),
             control_line.cost_center_id,
+            None,
+            None,
+            Decimal("0.00"),
         )
         journal_lines.append(tax_line)
         persisted_lines.append(
@@ -441,6 +534,9 @@ class VoucherService:
                 "cost_center_id": control_line.cost_center_id,
                 "is_tax_line": True,
                 "tax_adjustment": Decimal("0.00"),
+                "quantity": None,
+                "rate": None,
+                "line_amount": Decimal("0.00"),
             }
         )
         return tax_amount
@@ -484,7 +580,8 @@ class VoucherService:
             header = self._locked(uow, voucher_id)
             lines = [JournalLine(
                 r["account_id"], r["debit"], r["credit"],
-                r.get("cost_center_id"),
+                r.get("cost_center_id"), r.get("quantity"), r.get("rate"),
+                r.get("line_amount", Decimal("0.00")),
             )
                      for r in uow.vouchers.get_lines(voucher_id)]
             try:
@@ -520,7 +617,8 @@ class VoucherService:
                 raise VoucherError("Posted entry not found for this voucher")
             lines = [JournalLine(
                 r["account_id"], r["debit"], r["credit"],
-                r.get("cost_center_id"),
+                r.get("cost_center_id"), r.get("quantity"), r.get("rate"),
+                r.get("line_amount", Decimal("0.00")),
             )
                      for r in uow.vouchers.get_journal_lines(original)]
             entry_id = uow.vouchers.create_journal_entry(

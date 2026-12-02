@@ -119,7 +119,7 @@ class VoucherDialog(QDialog):
         self.table.setHorizontalHeaderLabels(list(VOUCHER_HEADINGS))
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self.table.currentCellChanged.connect(
-            lambda row, *_: self._load_cost_center(row)
+            lambda row, *_: self._load_line_metadata(row)
         )
         self.cost_center = QComboBox()
         self.cost_center.addItem("", None)
@@ -132,6 +132,31 @@ class VoucherDialog(QDialog):
         cost_center_row.addWidget(QLabel("Cost center for selected line"))
         cost_center_row.addWidget(self.cost_center)
         cost_center_row.addStretch()
+        self.quantity = QLineEdit()
+        self.quantity.setValidator(
+            QRegularExpressionValidator(
+                QRegularExpression(r"^\d{0,14}(\.\d{0,4})?$")
+            )
+        )
+        self.quantity.setPlaceholderText("e.g. 2")
+        self.rate = QLineEdit()
+        self.rate.setValidator(
+            QRegularExpressionValidator(
+                QRegularExpression(r"^\d{0,14}(\.\d{0,4})?$")
+            )
+        )
+        self.rate.setPlaceholderText("e.g. 15.50")
+        self.line_amount = QLabel("0.00")
+        self.quantity.textChanged.connect(self._calculate_selected_line_amount)
+        self.rate.textChanged.connect(self._calculate_selected_line_amount)
+        quantity_rate_row = QHBoxLayout()
+        quantity_rate_row.addWidget(QLabel("Quantity for selected line"))
+        quantity_rate_row.addWidget(self.quantity)
+        quantity_rate_row.addWidget(QLabel("Rate"))
+        quantity_rate_row.addWidget(self.rate)
+        quantity_rate_row.addWidget(QLabel("Amount"))
+        quantity_rate_row.addWidget(self.line_amount)
+        quantity_rate_row.addStretch()
         add = QPushButton("Add line")
         add.clicked.connect(self.add_row)
         remove = QPushButton("Remove selected line")
@@ -153,6 +178,7 @@ class VoucherDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.addLayout(form)
         layout.addLayout(cost_center_row)
+        layout.addLayout(quantity_rate_row)
         layout.addWidget(self.table)
         layout.addLayout(tools)
         layout.addWidget(self.summary)
@@ -234,8 +260,12 @@ class VoucherDialog(QDialog):
         show_tax = voucher_type in {"Sales", "Purchase"}
         self.tax_code_label.setVisible(show_tax)
         self.tax_code.setVisible(show_tax)
+        self.quantity.setVisible(show_tax)
+        self.rate.setVisible(show_tax)
+        self.line_amount.setVisible(show_tax)
         self.party_label.setVisible(not (is_sale or is_purchase))
         self.party_name.setVisible(not (is_sale or is_purchase))
+        self._refresh()
 
     def add_row(self, line=None) -> None:
         row = self.table.rowCount()
@@ -272,6 +302,14 @@ class VoucherDialog(QDialog):
             Qt.ItemDataRole.UserRole,
             getattr(line, "cost_center_id", None) if line is not None else None,
         )
+        self.table.item(row, 2).setData(
+            Qt.ItemDataRole.UserRole + 1,
+            str(line.quantity) if line is not None and line.quantity is not None else "",
+        )
+        self.table.item(row, 2).setData(
+            Qt.ItemDataRole.UserRole + 2,
+            str(line.rate) if line is not None and line.rate is not None else "",
+        )
         if line is not None:
             combo.setCurrentIndex(combo.findData(line.account_id))
             self.table.item(row, 2).setText(line.description)
@@ -288,7 +326,7 @@ class VoucherDialog(QDialog):
                 )
             )
         self.table.setCurrentCell(row, 0)
-        self._load_cost_center(row)
+        self._load_line_metadata(row)
         self._refresh()
 
     def _load_cost_center(self, row: int) -> None:
@@ -305,6 +343,54 @@ class VoucherDialog(QDialog):
         self.cost_center.blockSignals(True)
         self.cost_center.setCurrentIndex(index if index >= 0 else 0)
         self.cost_center.blockSignals(False)
+
+    def _load_line_metadata(self, row: int) -> None:
+        self._load_cost_center(row)
+        if row < 0:
+            return
+        item = self.table.item(row, 2)
+        for edit, role in (
+            (self.quantity, Qt.ItemDataRole.UserRole + 1),
+            (self.rate, Qt.ItemDataRole.UserRole + 2),
+        ):
+            edit.blockSignals(True)
+            edit.setText(str(item.data(role) or ""))
+            edit.blockSignals(False)
+        self._calculate_selected_line_amount()
+
+    def _calculate_selected_line_amount(self) -> None:
+        row = self.table.currentRow()
+        if row < 0:
+            return
+        quantity_text = self.quantity.text().strip()
+        rate_text = self.rate.text().strip()
+        item = self.table.item(row, 2)
+        item.setData(Qt.ItemDataRole.UserRole + 1, quantity_text)
+        item.setData(Qt.ItemDataRole.UserRole + 2, rate_text)
+        if not quantity_text or not rate_text:
+            self.line_amount.setText("0.00" if not quantity_text and not rate_text else "Enter both")
+            self._refresh()
+            return
+        try:
+            quantity = Decimal(quantity_text)
+            rate = Decimal(rate_text)
+        except InvalidOperation:
+            self.line_amount.setText("Invalid")
+            self._refresh()
+            return
+        if not quantity.is_finite() or not rate.is_finite() or quantity <= 0 or rate < 0:
+            self.line_amount.setText("Invalid")
+            self._refresh()
+            return
+        amount = to_decimal(quantity * rate)
+        self.line_amount.setText(f"{amount:,.2f}")
+        debit_edit = self.table.cellWidget(row, 3)
+        credit_edit = self.table.cellWidget(row, 4)
+        if _amount(debit_edit) > 0:
+            debit_edit.setText(str(amount))
+        elif _amount(credit_edit) > 0:
+            credit_edit.setText(str(amount))
+        self._refresh()
 
     def _assign_cost_center(self) -> None:
         row = self.table.currentRow()
@@ -323,24 +409,71 @@ class VoucherDialog(QDialog):
 
     def _read(self):
         lines, ok = [], True
+        voucher_type = self.voucher_type.currentText()
+        account_types = {
+            account.id: getattr(account, "type", None)
+            for account in self._accounts
+        }
         for r in range(self.table.rowCount()):
             account_combo = self.table.cellWidget(r, 0)
             account_id = account_combo.currentData()
             debit = _amount(self.table.cellWidget(r, 3))
             credit = _amount(self.table.cellWidget(r, 4))
+            item = self.table.item(r, 2)
+            quantity_text = str(item.data(Qt.ItemDataRole.UserRole + 1) or "").strip()
+            rate_text = str(item.data(Qt.ItemDataRole.UserRole + 2) or "").strip()
+            if r == self.table.currentRow():
+                quantity_text = self.quantity.text().strip()
+                rate_text = self.rate.text().strip()
+            quantity = rate = None
+            line_amount = _ZERO
+            if quantity_text or rate_text:
+                try:
+                    quantity = Decimal(quantity_text)
+                    rate = Decimal(rate_text)
+                    if (
+                        not quantity.is_finite()
+                        or not rate.is_finite()
+                        or quantity <= 0
+                        or rate < 0
+                        or max(-quantity.as_tuple().exponent, 0) > 4
+                        or max(-rate.as_tuple().exponent, 0) > 4
+                    ):
+                        ok = False
+                    else:
+                        line_amount = to_decimal(quantity * rate)
+                except (InvalidOperation, ValueError):
+                    ok = False
+            account_type = account_types.get(account_id)
+            is_item_line = (
+                voucher_type == "Sales" and account_type == "Income"
+            ) or (
+                voucher_type == "Purchase" and account_type in {"Asset", "Expense"}
+            )
             if debit == 0 and credit == 0:
+                if account_id is not None and (
+                    quantity_text or rate_text or is_item_line
+                ):
+                    ok = False
                 continue
             if account_id is None or (debit > 0) == (credit > 0):
+                ok = False
+            if is_item_line and (quantity is None or rate is None):
+                ok = False
+            if quantity is not None and line_amount != debit + credit:
                 ok = False
             lines.append(
                 {
                     "account_id": account_id,
                     "debit": debit,
                     "credit": credit,
-                    "description": self.table.item(r, 2).text().strip(),
-                    "cost_center_id": self.table.item(r, 2).data(
+                    "description": item.text().strip(),
+                    "cost_center_id": item.data(
                         Qt.ItemDataRole.UserRole
                     ),
+                    "quantity": quantity,
+                    "rate": rate,
+                    "line_amount": line_amount,
                 }
             )
         return lines, ok

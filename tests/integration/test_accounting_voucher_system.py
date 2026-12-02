@@ -231,7 +231,10 @@ def test_voucher_types_edit_soft_delete_post_and_ledger(accounting):
         "Cash sale",
         [
             {"account_id": by_name["accounts receivable"].id, "debit": "25", "credit": "0"},
-            {"account_id": sales.id, "debit": "0", "credit": "25"},
+            {
+                "account_id": sales.id, "debit": "0", "credit": "25",
+                "quantity": "1", "rate": "25",
+            },
         ],
         party_name="Customer",
         voucher_type="Sales",
@@ -266,7 +269,10 @@ def test_voucher_types_edit_soft_delete_post_and_ledger(accounting):
         date.today(),
         "Office supply purchase",
         [
-            {"account_id": rent.id, "debit": "25", "credit": "0"},
+            {
+                "account_id": rent.id, "debit": "25", "credit": "0",
+                "quantity": "1", "rate": "25",
+            },
             {"account_id": payable.id, "debit": "0", "credit": "25"},
         ],
         party_name="Supplier",
@@ -466,7 +472,10 @@ def test_customer_and_supplier_subledgers_include_posted_sales_and_settlements(
             customer_id,
             [
                 {"account_id": account_by_name["accounts receivable"].id, "debit": "100"},
-                {"account_id": account_by_name["sales revenue"].id, "credit": "100"},
+                {
+                    "account_id": account_by_name["sales revenue"].id, "credit": "100",
+                    "quantity": "10", "rate": "10",
+                },
             ],
             "INV-001",
         ),
@@ -483,7 +492,10 @@ def test_customer_and_supplier_subledgers_include_posted_sales_and_settlements(
             "Purchase",
             supplier_id,
             [
-                {"account_id": account_by_name["rent expense"].id, "debit": "75"},
+                {
+                    "account_id": account_by_name["rent expense"].id, "debit": "75",
+                    "quantity": "3", "rate": "25",
+                },
                 {"account_id": account_by_name["accounts payable"].id, "credit": "75"},
             ],
             "SUP-001",
@@ -561,7 +573,10 @@ def test_tax_codes_calculate_sales_and_purchase_tax_and_recalculate_on_edit(
         "Taxable sale",
         [
             {"account_id": account_by_name["accounts receivable"].id, "debit": "100"},
-            {"account_id": account_by_name["sales revenue"].id, "credit": "100"},
+            {
+                "account_id": account_by_name["sales revenue"].id, "credit": "100",
+                "quantity": "10", "rate": "10",
+            },
         ],
         voucher_type="Sales",
         reference_no="TAX-INV-1",
@@ -586,6 +601,9 @@ def test_tax_codes_calculate_sales_and_purchase_tax_and_recalculate_on_edit(
                 if line.credit > 0 else line.credit
             ),
             "description": line.description,
+            "quantity": line.quantity,
+            "rate": line.rate,
+            "line_amount": line.line_amount,
         }
         for line in sales.lines
         if not line.is_tax_line
@@ -613,7 +631,10 @@ def test_tax_codes_calculate_sales_and_purchase_tax_and_recalculate_on_edit(
         date.today(),
         "Taxable purchase",
         [
-            {"account_id": account_by_name["rent expense"].id, "debit": "200"},
+            {
+                "account_id": account_by_name["rent expense"].id, "debit": "200",
+                "quantity": "2", "rate": "100",
+            },
             {"account_id": account_by_name["accounts payable"].id, "credit": "200"},
         ],
         voucher_type="Purchase",
