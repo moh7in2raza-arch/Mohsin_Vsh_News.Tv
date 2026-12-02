@@ -9,7 +9,7 @@
 ## Phases
 
 - [x] Phase 1: Security and session controls (58 tests pass; schema version 13)
-- [ ] Phase 2: Employee module hardening
+- [x] Phase 2: Employee module hardening (74 tests pass; schema version 14)
 - [ ] Phase 3: Accounting gaps
 - [ ] Phase 4: Attendance and payroll
 - [ ] Phase 5: HR Document Center

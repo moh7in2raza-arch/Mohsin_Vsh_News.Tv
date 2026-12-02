@@ -61,7 +61,7 @@ class EmployeeRepository:
     def update(self, employee: Employee) -> None:
         with self._connection() as conn:
             department_id = self._department_id(conn, employee.department)
-            conn.execute(
+            cursor = conn.execute(
                 """
                 UPDATE employees
                 SET
@@ -89,34 +89,38 @@ class EmployeeRepository:
                     employee.employee_id,
                 ),
             )
+        if cursor.rowcount != 1:
+            raise ValueError("Employee not found.")
 
-    def _department_id(self, conn, department_name: str) -> int | None:
+    def database_id(self, employee_code: str) -> int | None:
+        with self._connection() as conn:
+            row = conn.execute(
+                "SELECT id FROM employees WHERE employee_code = %s",
+                (employee_code,),
+            ).fetchone()
+        return row[0] if row is not None else None
+
+    def _department_id(self, conn, department_name: str) -> int:
         name = (department_name or "").strip()
-        if not name:
-            return None
         row = conn.execute(
-            "SELECT id FROM departments WHERE name = %s",
+            "SELECT id FROM departments WHERE name = %s AND is_active = TRUE",
             (name,),
         ).fetchone()
-        if row is not None:
-            return row[0]
-        row = conn.execute(
-            "INSERT INTO departments (code, name) VALUES (%s, %s) "
-            "ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name "
-            "RETURNING id",
-            (name[:50].upper().replace(" ", "_"), name),
-        ).fetchone()
+        if row is None:
+            raise ValueError("Choose an active department.")
         return row[0]
 
     def delete(self, employee_id: str) -> None:
         with self._connection() as conn:
-            conn.execute(
+            cursor = conn.execute(
                 """
                 DELETE FROM employees
                 WHERE employee_code = %s
                 """,
                 (employee_id,),
             )
+        if cursor.rowcount != 1:
+            raise ValueError("Employee not found.")
 
     def get(self, employee_id: str) -> Employee | None:
         with self._connection() as conn:
@@ -157,8 +161,34 @@ class EmployeeRepository:
             status=row["status"] or "Active",
         )
 
-    def list_all(self) -> list[dict]:
+    def list_active_departments(self) -> list[str]:
         with self._connection() as conn:
+            rows = fetch_all(
+                conn,
+                "SELECT name FROM departments WHERE is_active = TRUE ORDER BY name",
+            )
+        return [row["name"] for row in rows]
+
+    def list_all(
+        self, query: str | None = None, limit: int | None = None, offset: int = 0
+    ) -> list[dict]:
+        with self._connection() as conn:
+            where = ""
+            params = []
+            if query:
+                where = """
+                    WHERE e.employee_code ILIKE %s
+                       OR e.full_name ILIKE %s
+                       OR d.name ILIKE %s
+                       OR e.designation ILIKE %s
+                       OR e.status ILIKE %s
+                """
+                pattern = f"%{query}%"
+                params.extend([pattern] * 5)
+            paging = ""
+            if limit is not None:
+                paging = " LIMIT %s OFFSET %s"
+                params.extend((limit, offset))
             return fetch_all(
                 conn,
                 """
@@ -174,7 +204,70 @@ class EmployeeRepository:
                     e.status
                 FROM employees e
                 LEFT JOIN departments d ON d.id = e.department_id
-                ORDER BY e.full_name
+                """ + where + " ORDER BY e.full_name, e.employee_code" + paging,
+                params,
+            )
+
+    def add_document(
+        self,
+        employee_code: str,
+        original_filename: str,
+        stored_path: str,
+        mime_type: str,
+        size_bytes: int,
+        uploaded_by: int,
+    ) -> int:
+        with self._connection() as conn:
+            row = conn.execute(
+                """
+                INSERT INTO employee_documents (
+                    employee_id, original_filename, stored_path, mime_type,
+                    size_bytes, uploaded_by
+                )
+                SELECT id, %s, %s, %s, %s, %s
+                FROM employees
+                WHERE employee_code = %s
+                RETURNING id
                 """,
+                (
+                    original_filename,
+                    stored_path,
+                    mime_type,
+                    size_bytes,
+                    uploaded_by,
+                    employee_code,
+                ),
+            ).fetchone()
+        if row is None:
+            raise ValueError("Employee not found.")
+        return row[0]
+
+    def list_documents(self, employee_code: str) -> list[dict]:
+        with self._connection() as conn:
+            return fetch_all(
+                conn,
+                """
+                SELECT d.id, d.original_filename, d.mime_type, d.size_bytes,
+                       d.uploaded_at
+                FROM employee_documents d
+                JOIN employees e ON e.id = d.employee_id
+                WHERE e.employee_code = %s
+                ORDER BY d.uploaded_at DESC, d.id DESC
+                """,
+                (employee_code,),
+            )
+
+    def get_document(self, document_id: int) -> dict | None:
+        with self._connection() as conn:
+            return fetch_one(
+                conn,
+                """
+                SELECT d.id, d.original_filename, d.stored_path, d.mime_type,
+                       d.size_bytes, e.employee_code
+                FROM employee_documents d
+                JOIN employees e ON e.id = d.employee_id
+                WHERE d.id = %s
+                """,
+                (document_id,),
             )
     

@@ -16,3 +16,10 @@
   change.
 - Phase 1 adds migration 0013 only for the employee sensitive-data permissions;
   existing migrations remain unchanged.
+- Employee statuses follow the existing project values: Active, Inactive,
+  Resigned, and Terminated. The live employee table had no rows when inspected.
+- Employee attachments are limited to PDF, DOCX, JPG/JPEG, and PNG, up to 10
+  MiB, and stored under the current Windows user's LocalAppData `VSH ERP`
+  directory. Only `employee.document_view` roles can list or open attachments;
+  upload requires `employee.manage`. The database retains attachment metadata
+  and prevents employee deletion while attachments remain.

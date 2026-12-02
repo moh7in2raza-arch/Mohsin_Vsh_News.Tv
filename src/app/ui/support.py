@@ -21,12 +21,23 @@ from PySide6.QtWidgets import (
 
 from src.app.application.dto import CompanyProfile
 from src.app.application.services.account_service import AccountError
+from src.app.application.services.employee_service import (
+    EmployeeDocumentError,
+    EmployeeError,
+)
 from src.app.application.services.permission_service import PermissionDenied
 from src.app.application.services.posting_service import PostingError
 from src.app.application.services.voucher_service import VoucherError
 
 log = logging.getLogger(__name__)
-USER_ERRORS = (VoucherError, PermissionDenied, PostingError, AccountError)
+USER_ERRORS = (
+    VoucherError,
+    PermissionDenied,
+    PostingError,
+    AccountError,
+    EmployeeDocumentError,
+    EmployeeError,
+)
 _RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 
 
