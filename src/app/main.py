@@ -2,11 +2,12 @@ import logging
 import sys
 
 from PySide6.QtCore import QCoreApplication, QEvent
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
 from src.app.bootstrap import build_services, start_logging
 from src.app.ui.login_window import LoginWindow
 from src.app.ui.main_window import VshNewsMainWindow
+from src.app.ui.password_change_dialog import PasswordChangeDialog
 from src.app.ui.style import apply_style
 
 log = logging.getLogger(__name__)
@@ -32,6 +33,18 @@ class Shell:
         self.login.activateWindow()
 
     def _open_main(self, session) -> None:
+        if session.must_change_password:
+            dialog = PasswordChangeDialog(self._services.auth, session, self.login)
+            if dialog.exec() != QDialog.DialogCode.Accepted:
+                self._services.auth.logout()
+                self.start()
+                return
+            session = dialog.session
+            if session is None or session.must_change_password:
+                self._services.auth.logout()
+                self.start()
+                return
+
         self._main = VshNewsMainWindow(
             self._services,
             session

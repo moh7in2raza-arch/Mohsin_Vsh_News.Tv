@@ -24,6 +24,7 @@ from src.app.infrastructure.repositories.voucher_repository import (
 from src.app.infrastructure.repositories.employee_repository import (
     EmployeeRepository,
 )
+from src.app.infrastructure.repositories.user_repository import UserRepository
 
 
 class UnitOfWork:
@@ -48,6 +49,7 @@ class UnitOfWork:
         self.permissions = PermissionRepository(self._conn)
         self.reports = ReportRepository(self._conn)
         self.company = CompanyRepository(self._conn)
+        self.users = UserRepository(self._conn)
 
         # HR
         self.employees = EmployeeRepository(self._conn)

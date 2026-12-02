@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from src.app.domain.hr.employee import Employee
+from src.app.domain.security import permissions as P
 from src.app.ui.report_headings import EMPLOYEES_HEADINGS
 from src.app.ui.support import (
     call_service,
@@ -42,6 +43,7 @@ class EmployeesView(QWidget):
     def __init__(self, services=None, session=None):
         super().__init__()
         self._services = services
+        self._session = session
         self._last_employee = None
 
         self.setWindowTitle("Employee Management")
@@ -71,6 +73,11 @@ class EmployeesView(QWidget):
         self.joining_date.setDisplayFormat("dd-MMM-yyyy")
         self.salary = QLineEdit()
         self.status = QLineEdit()
+        if session is None or not session.has(P.EMPLOYEE_SENSITIVE_VIEW):
+            self.cnic.setReadOnly(True)
+            self.cnic.setPlaceholderText("Restricted")
+            self.salary.setReadOnly(True)
+            self.salary.setPlaceholderText("Restricted")
 
         form.addRow("Employee ID", self.employee_id)
         form.addRow("Full Name", self.full_name)
@@ -94,10 +101,13 @@ class EmployeesView(QWidget):
         layout.addWidget(export)
         layout.addWidget(self.table)
 
-        save_button = QPushButton("Save Employee")
-        save_button.clicked.connect(self.save_employee)
+        self.save_button = QPushButton("Save Employee")
+        self.save_button.setEnabled(
+            session is not None and session.has(P.EMPLOYEE_MANAGE)
+        )
+        self.save_button.clicked.connect(self.save_employee)
 
-        layout.addWidget(save_button)
+        layout.addWidget(self.save_button)
 
         document_row = QFormLayout()
         preview_button = QPushButton("Preview Official Form")
@@ -115,6 +125,9 @@ class EmployeesView(QWidget):
         layout.addLayout(document_row)
 
     def save_employee(self):
+        if self._session is None or not self._session.has(P.EMPLOYEE_MANAGE):
+            QMessageBox.warning(self, "Access Denied", "Employee management permission is required.")
+            return
         employee = self._employee_from_form()
         if employee is None:
             return
@@ -123,16 +136,20 @@ class EmployeesView(QWidget):
             QMessageBox.information(self, "Employee", "Employee saved successfully.")
             return
         try:
-            if self._services.employees.employee_exists(employee.employee_id):
+            if self._services.employees.employee_exists(
+                self._session, employee.employee_id
+            ):
                 ok, saved = call_service(
                     self,
                     self._services.employees.update_employee,
+                    self._session,
                     employee,
                 )
             else:
                 ok, saved = call_service(
                     self,
                     self._services.employees.create_employee,
+                    self._session,
                     employee,
                 )
         except Exception as ex:
@@ -170,6 +187,16 @@ class EmployeesView(QWidget):
         return employee
 
     def _last_saved_employee(self):
+        if (
+            self._session is None
+            or not self._session.has(P.EMPLOYEE_SENSITIVE_EXPORT)
+        ):
+            QMessageBox.warning(
+                self,
+                "Access Denied",
+                "Employee sensitive-data export permission is required.",
+            )
+            return None
         employee = getattr(self, "_last_employee", None)
         if employee is not None:
             return employee
@@ -240,7 +267,11 @@ class EmployeesView(QWidget):
         if self._services is None or not hasattr(self._services, "employees"):
             fill_table(self.table, EMPLOYEES_HEADINGS, [])
             return
-        ok, employees = call_service(self, self._services.employees.list_employees)
+        ok, employees = call_service(
+            self,
+            self._services.employees.list_employees,
+            self._session,
+        )
         if not ok:
             return
         rows = [
@@ -266,13 +297,30 @@ class EmployeesView(QWidget):
         return getattr(employee, key, getattr(employee, fallback, "") if fallback else "")
 
     def _export(self, file_format: str) -> None:
-        rows = [
-            tuple(
-                self.table.item(row, column).text()
-                if self.table.item(row, column) is not None else ""
-                for column in range(self.table.columnCount())
+        if self._services is None or not hasattr(self._services, "employees"):
+            rows = []
+        else:
+            ok, employees = call_service(
+                self,
+                self._services.employees.list_employees,
+                self._session,
+                True,
             )
-            for row in range(self.table.rowCount())
-        ]
+            if not ok:
+                return
+            rows = [
+                (
+                    self._employee_value(employee, "employee_code", "employee_id"),
+                    self._employee_value(employee, "full_name"),
+                    self._employee_value(employee, "department"),
+                    self._employee_value(employee, "designation"),
+                    self._employee_value(employee, "cnic"),
+                    self._employee_value(employee, "phone"),
+                    self._employee_value(employee, "joining_date"),
+                    self._employee_value(employee, "salary"),
+                    self._employee_value(employee, "status"),
+                )
+                for employee in employees
+            ]
         export_table(self, "Employees", EMPLOYEES_HEADINGS, rows, file_format)
     
