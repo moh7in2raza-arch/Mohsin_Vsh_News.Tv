@@ -2,6 +2,8 @@ from datetime import date
 from decimal import Decimal
 
 from src.app.application.dto import (
+    BalanceSheetItem,
+    BalanceSheetReport,
     LedgerRow,
     PartySubledgerRow,
     TrialBalanceRow,
@@ -26,6 +28,69 @@ class ReportService:
                 TrialBalanceRow(**r)
                 for r in uow.reports.trial_balance(as_of, cost_center_id)
             ]
+
+    def balance_sheet(self, session: Session, as_of: date) -> BalanceSheetReport:
+        PermissionService.require(session.permissions, P.REPORT_VIEW)
+        with self._uow_factory() as uow:
+            accounts = uow.reports.balance_sheet_accounts(as_of)
+
+        assets = []
+        liabilities = []
+        capital = []
+        current_earnings = Decimal("0.00")
+        for account in accounts:
+            net_balance = Decimal(account["net_balance"])
+            if net_balance == 0:
+                continue
+            account_type = account["type"]
+            if account_type == "Asset":
+                subgroup = (
+                    "NON-CURRENT / FIXED ASSETS"
+                    if account["header_code"] == "ASSET_FIXED"
+                    else "CURRENT ASSETS (CASH & BANK)"
+                )
+                assets.append(
+                    BalanceSheetItem(
+                        subgroup, account["code"], account["name"], net_balance
+                    )
+                )
+            elif account_type == "Liability":
+                liabilities.append(
+                    BalanceSheetItem(
+                        "NON-CURRENT / CURRENT LIABILITIES",
+                        account["code"],
+                        account["name"],
+                        -net_balance,
+                    )
+                )
+            elif account_type == "Equity":
+                capital.append(
+                    BalanceSheetItem(
+                        "CAPITAL & RESERVES",
+                        account["code"],
+                        account["name"],
+                        -net_balance,
+                    )
+                )
+            elif account_type in {"Income", "Expense"}:
+                current_earnings -= net_balance
+
+        total_assets = sum(
+            (item.amount for item in assets), Decimal("0.00")
+        )
+        total_liabilities_and_capital = (
+            sum((item.amount for item in liabilities), Decimal("0.00"))
+            + sum((item.amount for item in capital), Decimal("0.00"))
+            + current_earnings
+        )
+        return BalanceSheetReport(
+            as_of,
+            assets,
+            capital + liabilities,
+            current_earnings,
+            total_assets,
+            total_liabilities_and_capital,
+        )
 
     def account_ledger(self, session: Session, account_id: int,
                        date_from: date, date_to: date,

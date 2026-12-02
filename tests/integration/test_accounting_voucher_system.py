@@ -436,6 +436,64 @@ def test_opening_balances_flow_into_trial_balance_ledger_and_account_master(
     assert current["OB-4000"] == Decimal("-450.00")
 
 
+def test_balance_sheet_groups_balances_and_includes_current_earnings(accounting):
+    _, factory, session = accounting
+    accounts = AccountService(factory)
+    vouchers = VoucherService(factory)
+    reports = ReportService(factory)
+    headers = {
+        header.code: header.id
+        for header in accounts.list_headers(session)
+    }
+
+    accounts.create_account(
+        session, "BS-1500", "Balance sheet fixed asset", "Asset",
+        headers["ASSET_FIXED"], "100.00", date.today(),
+    )
+    accounts.create_account(
+        session, "BS-1000", "Balance sheet cash", "Asset",
+        headers["ASSET_CASH"], "50.00", date.today(),
+    )
+    accounts.create_account(
+        session, "BS-2200", "Balance sheet loan", "Liability",
+        headers["LIABILITY_LOANS"], "-30.00", date.today(),
+    )
+    accounts.create_account(
+        session, "BS-3200", "Balance sheet capital", "Equity",
+        headers["EQUITY_OWNER"], "-120.00", date.today(),
+    )
+    account_by_name = {
+        account.name.lower(): account
+        for account in accounts.list_accounts(session)
+    }
+    voucher_id = vouchers.create_draft(
+        session,
+        date.today(),
+        "Current period earnings",
+        [
+            {"account_id": account_by_name["balance sheet cash"].id, "debit": "20"},
+            {"account_id": account_by_name["sales revenue"].id, "credit": "30"},
+            {"account_id": account_by_name["rent expense"].id, "debit": "10"},
+        ],
+    )
+    vouchers.submit(session, voucher_id)
+    vouchers.approve(session, voucher_id)
+    vouchers.post(session, voucher_id)
+
+    report = reports.balance_sheet(session, date.today())
+    asset_rows = {row.code: row for row in report.assets}
+    capital_rows = {
+        row.code: row for row in report.liabilities_and_capital
+    }
+    assert asset_rows["BS-1500"].subgroup == "NON-CURRENT / FIXED ASSETS"
+    assert asset_rows["BS-1500"].amount == Decimal("100.00")
+    assert report.current_earnings == Decimal("20.00")
+    assert capital_rows["BS-2200"].amount == Decimal("30.00")
+    assert capital_rows["BS-3200"].amount == Decimal("120.00")
+    assert report.total_assets == Decimal("170.00")
+    assert report.total_liabilities_and_capital == Decimal("170.00")
+
+
 def test_customer_and_supplier_subledgers_include_posted_sales_and_settlements(
     accounting,
 ):

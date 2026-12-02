@@ -18,6 +18,7 @@ from src.app.ui.report_headings import (
     ACCOUNTS_HEADINGS,
     BANK_RECONCILIATION_HEADINGS,
     BALANCE_SHEET_ASSET_HEADINGS,
+    BALANCE_SHEET_HEADINGS,
     BALANCE_SHEET_LIABILITY_HEADINGS,
     BALANCE_SHEET_SUBGROUPS,
     EMPLOYEES_HEADINGS,
@@ -73,6 +74,10 @@ def test_approved_heading_sets_and_text_formats():
         "Opening Balance", "Current Balance", "Active",
     )
     assert BALANCE_SHEET_ASSET_HEADINGS == ("ASSETS", "Amount (PKR)")
+    assert BALANCE_SHEET_HEADINGS == (
+        "ASSETS", "Amount (PKR)",
+        "LIABILITIES & CAPITAL", "Amount (PKR)",
+    )
     assert BALANCE_SHEET_LIABILITY_HEADINGS == (
         "LIABILITIES & CAPITAL", "Amount (PKR)",
     )
@@ -156,6 +161,7 @@ def test_active_grids_use_approved_headings():
     try:
         assert _column_headers(widgets[0].table) == ACCOUNTS_HEADINGS
         assert _column_headers(widgets[1].tb_table) == TRIAL_BALANCE_HEADINGS
+        assert _column_headers(widgets[1].bs_table) == BALANCE_SHEET_HEADINGS
         assert _column_headers(widgets[1].lg_table) == GENERAL_LEDGER_HEADINGS
         assert _column_headers(widgets[2].detail) == VOUCHER_HEADINGS
         assert _column_headers(widgets[3].table) == VOUCHER_HEADINGS
@@ -180,6 +186,34 @@ def test_active_grids_use_approved_headings():
             ),
             ("", "TOTAL", "", Decimal("50"), Decimal("20"), Decimal("30")),
         ]
+        widgets[1]._balance_sheet = SimpleNamespace(
+            assets=[
+                SimpleNamespace(
+                    subgroup=BALANCE_SHEET_SUBGROUPS[0],
+                    code="1500",
+                    name="Fixed asset",
+                    amount=Decimal("100.00"),
+                )
+            ],
+            liabilities_and_capital=[
+                SimpleNamespace(
+                    subgroup=BALANCE_SHEET_SUBGROUPS[2],
+                    code="3200",
+                    name="Capital",
+                    amount=Decimal("80.00"),
+                )
+            ],
+            current_earnings=Decimal("20.00"),
+            total_assets=Decimal("100.00"),
+            total_liabilities_and_capital=Decimal("100.00"),
+        )
+        assert widgets[1]._balance_sheet_data()[0] == (
+            BALANCE_SHEET_SUBGROUPS[0], "", BALANCE_SHEET_SUBGROUPS[2], "",
+        )
+        with patch("src.app.ui.reports_view.export_table") as export:
+            widgets[1]._export_balance_sheet("pdf")
+        assert export.call_args.args[2] == BALANCE_SHEET_HEADINGS
+        assert export.call_args.args[4] == "pdf"
     finally:
         for widget in widgets:
             widget.close()

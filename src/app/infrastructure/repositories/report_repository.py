@@ -66,6 +66,29 @@ class ReportRepository:
             ),
         )
 
+    def balance_sheet_accounts(self, as_of) -> list[dict]:
+        return fetch_all(
+            self.conn,
+            """SELECT a.code, a.name, a.type,
+                      COALESCE(h.code, '') AS header_code,
+                      CASE WHEN a.opening_balance_date <= %s
+                           THEN a.opening_balance ELSE 0 END
+                      + COALESCE(SUM(
+                          CASE WHEN vh.voucher_date >= a.opening_balance_date
+                                     AND vh.voucher_date <= %s
+                               THEN jl.debit - jl.credit ELSE 0 END
+                      ), 0) AS net_balance
+               FROM accounts a
+               LEFT JOIN account_headers h ON h.id = a.header_id
+               LEFT JOIN journal_lines jl ON jl.account_id = a.id
+               LEFT JOIN journal_entries je ON je.id = jl.entry_id
+               LEFT JOIN voucher_headers vh ON vh.id = je.voucher_id
+               GROUP BY a.id, a.code, a.name, a.type, h.code,
+                        a.opening_balance, a.opening_balance_date
+               ORDER BY a.code""",
+            (as_of, as_of),
+        )
+
     def ledger_opening(self, account_id, date_from, cost_center_id=None):
         row = fetch_one(
             self.conn,

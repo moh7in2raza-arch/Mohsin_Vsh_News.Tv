@@ -16,6 +16,8 @@ from PySide6.QtWidgets import (
 )
 
 from src.app.ui.report_headings import (
+    BALANCE_SHEET_HEADINGS,
+    BALANCE_SHEET_SUBGROUPS,
     GENERAL_LEDGER_HEADINGS,
     PARTY_SUBLEDGER_HEADINGS,
     TRIAL_BALANCE_HEADINGS,
@@ -30,6 +32,7 @@ from src.app.ui.support import (
 
 _TB_HEADERS = TRIAL_BALANCE_HEADINGS
 _LG_HEADERS = GENERAL_LEDGER_HEADINGS
+_BS_HEADERS = BALANCE_SHEET_HEADINGS
 
 
 def _date_edit(qdate: QDate) -> QDateEdit:
@@ -60,9 +63,11 @@ class ReportsView(QWidget):
         self._session = session
         self._tb_rows = []
         self._lg_rows = []
+        self._balance_sheet = None
 
         tabs = QTabWidget()
         tabs.addTab(self._build_trial_balance(), "Trial balance")
+        tabs.addTab(self._build_balance_sheet(), "Balance Sheet")
         tabs.addTab(self._build_ledger(), "Account ledger")
         tabs.addTab(self._build_party_subledger("customer"), "Customer subledger")
         tabs.addTab(self._build_party_subledger("supplier"), "Supplier subledger")
@@ -143,6 +148,136 @@ class ReportsView(QWidget):
             self, "Trial balance", _TB_HEADERS, self._tb_data(),
             file_format, subtitle=f"As of {_py(self.tb_date):%d-%b-%Y}",
             right_cols=(2, 3, 4, 5),
+        )
+
+    # ---- balance sheet ----
+    def _build_balance_sheet(self) -> QWidget:
+        self.bs_date = _date_edit(QDate.currentDate())
+        run = QPushButton("Run")
+        run.setObjectName("primary")
+        run.clicked.connect(self._run_balance_sheet)
+        export = QToolButton()
+        export.setText("Export")
+        export.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        export.setMenu(create_export_menu(export, self._export_balance_sheet))
+        prn = QPushButton("Print")
+        prn.clicked.connect(lambda: self._print_balance_sheet(False))
+        bar = QHBoxLayout()
+        bar.addWidget(QLabel("As of"))
+        bar.addWidget(self.bs_date)
+        bar.addWidget(run)
+        bar.addStretch()
+        bar.addWidget(export)
+        bar.addWidget(prn)
+        self.bs_table = _table()
+        fill_table(self.bs_table, _BS_HEADERS, [])
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.addLayout(bar)
+        layout.addWidget(self.bs_table)
+        return page
+
+    def _balance_sheet_data(self):
+        if self._balance_sheet is None:
+            return []
+        report = self._balance_sheet
+        assets = []
+        for subgroup in BALANCE_SHEET_SUBGROUPS[:2]:
+            items = [item for item in report.assets if item.subgroup == subgroup]
+            if items:
+                assets.append((subgroup, ""))
+                assets.extend(
+                    (f"{item.code} - {item.name}", item.amount)
+                    for item in items
+                )
+        assets.append(("TOTAL ASSETS", report.total_assets))
+
+        liabilities_and_capital = []
+        for subgroup in BALANCE_SHEET_SUBGROUPS[2:]:
+            items = [
+                item for item in report.liabilities_and_capital
+                if item.subgroup == subgroup
+            ]
+            if subgroup == "CAPITAL & RESERVES":
+                liabilities_and_capital.append((subgroup, ""))
+                liabilities_and_capital.extend(
+                    (f"{item.code} - {item.name}", item.amount)
+                    for item in items
+                )
+                liabilities_and_capital.append(
+                    ("Current period earnings", report.current_earnings)
+                )
+            elif items:
+                liabilities_and_capital.append((subgroup, ""))
+                liabilities_and_capital.extend(
+                    (f"{item.code} - {item.name}", item.amount)
+                    for item in items
+                )
+        liabilities_and_capital.append(
+            (
+                "TOTAL LIABILITIES & CAPITAL",
+                report.total_liabilities_and_capital,
+            )
+        )
+        liabilities_and_capital.append(
+            (
+                "BALANCE DIFFERENCE",
+                report.total_assets - report.total_liabilities_and_capital,
+            )
+        )
+        row_count = max(len(assets), len(liabilities_and_capital))
+        rows = []
+        for index in range(row_count):
+            left = assets[index] if index < len(assets) else ("", "")
+            right = (
+                liabilities_and_capital[index]
+                if index < len(liabilities_and_capital)
+                else ("", "")
+            )
+            rows.append((left[0], left[1], right[0], right[1]))
+        return rows
+
+    def _run_balance_sheet(self) -> None:
+        ok, report = call_service(
+            self,
+            self._reports.balance_sheet,
+            self._session,
+            _py(self.bs_date),
+        )
+        if ok:
+            self._balance_sheet = report
+            fill_table(
+                self.bs_table,
+                _BS_HEADERS,
+                self._balance_sheet_data(),
+                right_cols=(1, 3),
+            )
+
+    def _balance_sheet_subtitle(self) -> str:
+        return f"As of {_py(self.bs_date):%d-%b-%Y}"
+
+    def _print_balance_sheet(self, to_pdf: bool) -> None:
+        if to_pdf:
+            self._export_balance_sheet("pdf")
+        else:
+            print_table(
+                self,
+                "Balance Sheet",
+                _BS_HEADERS,
+                self._balance_sheet_data(),
+                subtitle=self._balance_sheet_subtitle(),
+                right_cols=(1, 3),
+            )
+
+    def _export_balance_sheet(self, file_format: str) -> None:
+        export_table(
+            self,
+            "Balance Sheet",
+            _BS_HEADERS,
+            self._balance_sheet_data(),
+            file_format,
+            subtitle=self._balance_sheet_subtitle(),
+            right_cols=(1, 3),
         )
 
     # ---- ledger ----

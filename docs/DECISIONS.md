@@ -48,7 +48,14 @@
   edited, while the posted journal retains ordinary balanced lines.
 - Sales income lines and Purchase asset/expense lines require a positive
   quantity and nonnegative rate, each with at most four decimal places. The
-  amount is calculated as quantity × rate and rounded to currency precision;
-  it must match the line's debit or credit. Control and generated tax lines do
-  not carry quantities. Migration 0019 stores these fields on draft voucher
-  lines and posted journal lines, preserving them through reversals.
+  amount is calculated as quantity multiplied by rate and rounded to currency
+  precision; it must match the line's debit or credit. Control and generated
+  tax lines do not carry quantities. Migration 0019 stores these fields on
+  draft voucher lines and posted journal lines, preserving them through
+  reversals.
+- The Balance Sheet uses each account's opening balance and posted activity
+  through the selected date. Fixed assets are separated from other assets;
+  liabilities and equity use their credit-normal presentation. Unclosed income
+  and expense balances are combined as current period earnings under capital
+  and reserves. The report shows a balance difference so imbalances remain
+  visible rather than being hidden by a balancing plug.

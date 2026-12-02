@@ -16,7 +16,7 @@
   - [x] 3c Customer/supplier subledgers (87 tests pass; schema version 17)
   - [x] 3d Tax codes and calculation (90 tests pass; schema version 18)
   - [x] 3e Sales/Purchase quantity, rate, and amount (93 tests pass; schema version 19)
-  - [ ] 3f Balance Sheet and PDF export
+  - [x] 3f Balance Sheet and PDF export (94 tests pass; schema version 19)
   - [ ] 3g Bank Reconciliation
   - [ ] 3h Live-database validation script
 - [ ] Phase 4: Attendance and payroll

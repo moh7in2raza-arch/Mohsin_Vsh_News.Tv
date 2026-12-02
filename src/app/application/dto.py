@@ -111,3 +111,21 @@ class PartySubledgerRow:
     debit: Decimal
     credit: Decimal
     balance: Decimal
+
+
+@dataclass(frozen=True)
+class BalanceSheetItem:
+    subgroup: str
+    code: str
+    name: str
+    amount: Decimal
+
+
+@dataclass(frozen=True)
+class BalanceSheetReport:
+    as_of: date
+    assets: list[BalanceSheetItem]
+    liabilities_and_capital: list[BalanceSheetItem]
+    current_earnings: Decimal
+    total_assets: Decimal
+    total_liabilities_and_capital: Decimal
