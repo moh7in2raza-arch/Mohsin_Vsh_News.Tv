@@ -58,6 +58,9 @@ class AccountRow:
     normal_balance: str
     is_active: bool
     header_name: str | None = None
+    opening_balance: Decimal = Decimal("0.00")
+    opening_balance_date: date | None = None
+    current_balance: Decimal = Decimal("0.00")
 
 
 @dataclass(frozen=True)
@@ -76,6 +79,7 @@ class TrialBalanceRow:
     credit: Decimal
     total_debit: Decimal = Decimal("0.00")
     total_credit: Decimal = Decimal("0.00")
+    opening_balance: Decimal = Decimal("0.00")
 
 
 @dataclass(frozen=True)

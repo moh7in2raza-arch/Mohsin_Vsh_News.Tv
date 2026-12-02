@@ -98,7 +98,10 @@ class ReportsView(QWidget):
 
     def _tb_data(self):
         data = [
-            (r.code, r.name, "", r.total_debit, r.total_credit, r.debit - r.credit)
+            (
+                r.code, r.name, r.opening_balance,
+                r.total_debit, r.total_credit, r.debit - r.credit,
+            )
             for r in self._tb_rows
         ]
         if self._tb_rows:

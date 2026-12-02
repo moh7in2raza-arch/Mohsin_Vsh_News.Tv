@@ -29,3 +29,8 @@
 - Voucher-line cost-center allocation is optional for backward compatibility.
   Allocations are copied to posted journal lines and preserved on reversal;
   ledger and trial-balance filters operate on those posted journal lines.
+- Account opening balances are signed amounts: positive values are debit
+  balances and negative values are credit balances. Each balance has an
+  effective date; current balances and reports include posted activity on and
+  after that date. Existing accounts are backfilled to their earliest posted
+  journal date (or the migration date when they have no postings).

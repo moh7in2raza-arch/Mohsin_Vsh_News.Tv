@@ -364,3 +364,60 @@ def test_cost_center_allocation_posts_filters_and_reverses(accounting):
         (voucher_id, center_id),
     ).fetchone()[0] == 4
 
+
+def test_opening_balances_flow_into_trial_balance_ledger_and_account_master(
+    accounting,
+):
+    _, factory, session = accounting
+    accounts = AccountService(factory)
+    reports = ReportService(factory)
+    opening_date = date(date.today().year, 1, 1)
+    debit_account = accounts.create_account(
+        session,
+        "OB-1000",
+        "Opening cash",
+        "Asset",
+        opening_balance="400.00",
+        opening_balance_date=opening_date,
+    )
+    credit_account = accounts.create_account(
+        session,
+        "OB-4000",
+        "Opening capital",
+        "Equity",
+        opening_balance="-400.00",
+        opening_balance_date=opening_date,
+    )
+
+    before_opening = reports.trial_balance(
+        session, date(opening_date.year - 1, 12, 31)
+    )
+    assert not {row.code for row in before_opening} & {"OB-1000", "OB-4000"}
+
+    accounts.set_opening_balance(session, debit_account, "450.00", opening_date)
+    accounts.set_opening_balance(session, credit_account, "-450.00", opening_date)
+    balances = {
+        row.code: row
+        for row in reports.trial_balance(session, date.today())
+    }
+    assert balances["OB-1000"].opening_balance == Decimal("450.00")
+    assert balances["OB-1000"].debit == Decimal("450.00")
+    assert balances["OB-4000"].opening_balance == Decimal("-450.00")
+    assert balances["OB-4000"].credit == Decimal("450.00")
+
+    ledger = reports.account_ledger(
+        session,
+        debit_account,
+        opening_date,
+        date.today(),
+    )
+    assert ledger[0].narration == "Opening balance"
+    assert ledger[0].balance == Decimal("450.00")
+
+    current = {
+        account.code: account.current_balance
+        for account in accounts.list_accounts(session)
+    }
+    assert current["OB-1000"] == Decimal("450.00")
+    assert current["OB-4000"] == Decimal("-450.00")
+

@@ -166,6 +166,7 @@ def test_active_grids_use_approved_headings():
             SimpleNamespace(
                 code="100",
                 name="Cash",
+                opening_balance=Decimal("0.00"),
                 debit=Decimal("30"),
                 credit=Decimal("0"),
                 total_debit=Decimal("50"),
@@ -173,7 +174,10 @@ def test_active_grids_use_approved_headings():
             )
         ]
         assert widgets[1]._tb_data() == [
-            ("100", "Cash", "", Decimal("50"), Decimal("20"), Decimal("30")),
+            (
+                "100", "Cash", Decimal("0.00"), Decimal("50"),
+                Decimal("20"), Decimal("30"),
+            ),
             ("", "TOTAL", "", Decimal("50"), Decimal("20"), Decimal("30")),
         ]
     finally:

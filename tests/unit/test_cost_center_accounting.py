@@ -43,11 +43,13 @@ def test_cost_center_filter_is_applied_to_trial_balance_and_ledger():
 
     reports.trial_balance(as_of, 7)
     assert "jl.cost_center_id = %s" in conn.sql
-    assert conn.params == (as_of, 7, 7)
+    assert conn.params[:3] == (as_of, 7, 7)
 
     reports.ledger_opening(3, date(2026, 1, 1), 7)
     assert "jl.cost_center_id = %s" in conn.sql
-    assert conn.params == (3, date(2026, 1, 1), 7, 7)
+    assert conn.params == (
+        7, date(2026, 1, 1), date(2026, 1, 1), 7, 7, 3,
+    )
 
     reports.ledger_rows(3, date(2026, 1, 1), as_of, 7)
     assert "jl.cost_center_id = %s" in conn.sql

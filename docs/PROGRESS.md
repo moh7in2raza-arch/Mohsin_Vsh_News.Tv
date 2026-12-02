@@ -12,7 +12,7 @@
 - [x] Phase 2: Employee module hardening (74 tests pass; schema version 14)
 - [ ] Phase 3: Accounting gaps
   - [x] 3a Cost centers (81 tests pass; schema version 15)
-  - [ ] 3b Opening balances and current balance
+  - [x] 3b Opening balances and current balance (84 tests pass; schema version 16)
   - [ ] 3c Customer/supplier subledgers
   - [ ] 3d Tax codes and calculation
   - [ ] 3e Sales/Purchase quantity, rate, and amount

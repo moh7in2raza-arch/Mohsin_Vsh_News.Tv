@@ -14,26 +14,82 @@ class ReportRepository:
     def trial_balance(self, as_of, cost_center_id=None) -> list[dict]:
         return fetch_all(
             self.conn,
-            """SELECT a.code, a.name,
-                      GREATEST(SUM(jl.debit) - SUM(jl.credit), 0)  AS debit,
-                      GREATEST(SUM(jl.credit) - SUM(jl.debit), 0)  AS credit,
-                      SUM(jl.debit) AS total_debit,
-                      SUM(jl.credit) AS total_credit"""
-            + _FROM
-            + """ JOIN accounts a ON a.id = jl.account_id
-                  WHERE vh.voucher_date <= %s
-                    AND (%s::bigint IS NULL OR jl.cost_center_id = %s)
-                  GROUP BY a.code, a.name ORDER BY a.code""",
-            (as_of, cost_center_id, cost_center_id),
+            """WITH journal_totals AS (
+                   SELECT jl.account_id,
+                          SUM(jl.debit) AS total_debit,
+                          SUM(jl.credit) AS total_credit
+                   FROM journal_lines jl
+                   JOIN journal_entries je ON je.id = jl.entry_id
+                   JOIN voucher_headers vh ON vh.id = je.voucher_id
+                   JOIN accounts source_account ON source_account.id = jl.account_id
+                   WHERE vh.voucher_date >= source_account.opening_balance_date
+                     AND vh.voucher_date <= %s
+                     AND (%s::bigint IS NULL OR jl.cost_center_id = %s)
+                   GROUP BY jl.account_id
+               )
+               SELECT a.code, a.name,
+                      CASE WHEN %s::bigint IS NULL
+                                 AND a.opening_balance_date <= %s
+                           THEN a.opening_balance ELSE 0 END AS opening_balance,
+                      COALESCE(jt.total_debit, 0) AS total_debit,
+                      COALESCE(jt.total_credit, 0) AS total_credit,
+                      GREATEST(
+                          CASE WHEN %s::bigint IS NULL
+                                     AND a.opening_balance_date <= %s
+                               THEN a.opening_balance ELSE 0 END
+                          + COALESCE(jt.total_debit, 0)
+                          - COALESCE(jt.total_credit, 0), 0
+                      ) AS debit,
+                      GREATEST(
+                          -(CASE WHEN %s::bigint IS NULL
+                                      AND a.opening_balance_date <= %s
+                                 THEN a.opening_balance ELSE 0 END
+                            + COALESCE(jt.total_debit, 0)
+                            - COALESCE(jt.total_credit, 0)), 0
+                      ) AS credit
+               FROM accounts a
+               LEFT JOIN journal_totals jt ON jt.account_id = a.id
+               WHERE (
+                   (CASE WHEN %s::bigint IS NULL
+                              AND a.opening_balance_date <= %s
+                         THEN a.opening_balance ELSE 0 END) <> 0
+                   OR COALESCE(jt.total_debit, 0) <> 0
+                   OR COALESCE(jt.total_credit, 0) <> 0
+               )
+               ORDER BY a.code""",
+            (
+                as_of, cost_center_id, cost_center_id,
+                cost_center_id, as_of,
+                cost_center_id, as_of,
+                cost_center_id, as_of,
+                cost_center_id, as_of,
+            ),
         )
 
     def ledger_opening(self, account_id, date_from, cost_center_id=None):
         row = fetch_one(
             self.conn,
-            "SELECT COALESCE(SUM(jl.debit) - SUM(jl.credit), 0) AS net" + _FROM
-            + """ WHERE jl.account_id = %s AND vh.voucher_date < %s
-                 AND (%s::bigint IS NULL OR jl.cost_center_id = %s)""",
-            (account_id, date_from, cost_center_id, cost_center_id),
+            """SELECT
+                   CASE WHEN %s::bigint IS NULL
+                              AND a.opening_balance_date <= %s
+                        THEN a.opening_balance ELSE 0 END
+                   + COALESCE(SUM(
+                       CASE WHEN vh.voucher_date >= a.opening_balance_date
+                                  AND vh.voucher_date < %s
+                                  AND (%s::bigint IS NULL
+                                       OR jl.cost_center_id = %s)
+                            THEN jl.debit - jl.credit ELSE 0 END
+                   ), 0) AS net
+               FROM accounts a
+               LEFT JOIN journal_lines jl ON jl.account_id = a.id
+               LEFT JOIN journal_entries je ON je.id = jl.entry_id
+               LEFT JOIN voucher_headers vh ON vh.id = je.voucher_id
+               WHERE a.id = %s
+               GROUP BY a.opening_balance, a.opening_balance_date""",
+            (
+                cost_center_id, date_from, date_from,
+                cost_center_id, cost_center_id, account_id,
+            ),
         )
         return row["net"]
 
@@ -51,7 +107,10 @@ class ReportRepository:
                       vh.narration,
                       jl.debit,
                       jl.credit""" + _FROM
-            + """ WHERE jl.account_id = %s AND vh.voucher_date BETWEEN %s AND %s
+            + """ JOIN accounts a ON a.id = jl.account_id
+                  WHERE jl.account_id = %s
+                    AND vh.voucher_date >= a.opening_balance_date
+                    AND vh.voucher_date BETWEEN %s AND %s
                   AND (%s::bigint IS NULL OR jl.cost_center_id = %s)
                   ORDER BY vh.voucher_date, je.id, jl.id""",
             (account_id, date_from, date_to, cost_center_id, cost_center_id),

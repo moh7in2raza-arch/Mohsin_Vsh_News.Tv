@@ -1,11 +1,14 @@
 import csv
+from datetime import date
 
+from PySide6.QtCore import QDate
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QDateEdit,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -30,6 +33,10 @@ from src.app.ui.support import (
 _HEADERS = ACCOUNTS_HEADINGS
 
 
+def _as_date(value: QDate) -> date:
+    return date(value.year(), value.month(), value.day())
+
+
 class _AccountDialog(QDialog):
     def __init__(self, headers, parent=None):
         super().__init__(parent)
@@ -39,6 +46,10 @@ class _AccountDialog(QDialog):
         self.type = QComboBox()
         self.type.addItems(list(ACCOUNT_TYPES))
         self.header = QComboBox()
+        self.opening_balance = QLineEdit("0.00")
+        self.opening_balance_date = QDateEdit(QDate.currentDate())
+        self.opening_balance_date.setCalendarPopup(True)
+        self.opening_balance_date.setDisplayFormat("dd-MMM-yyyy")
         self._headers = headers
         self.type.currentTextChanged.connect(self._filter_headers)
         form = QFormLayout(self)
@@ -46,6 +57,8 @@ class _AccountDialog(QDialog):
         form.addRow("Name", self.name)
         form.addRow("Type", self.type)
         form.addRow("Account header", self.header)
+        form.addRow("Opening balance (debit +, credit -)", self.opening_balance)
+        form.addRow("Opening balance date", self.opening_balance_date)
         self._filter_headers(self.type.currentText())
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
@@ -61,6 +74,29 @@ class _AccountDialog(QDialog):
                 self.header.addItem(header.name, header.id)
 
 
+class _OpeningBalanceDialog(QDialog):
+    def __init__(self, account, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(f"Opening balance — {account.name}")
+        self.amount = QLineEdit(str(account.opening_balance))
+        opening_date = account.opening_balance_date or date.today()
+        self.effective_date = QDateEdit(
+            QDate(opening_date.year, opening_date.month, opening_date.day)
+        )
+        self.effective_date.setCalendarPopup(True)
+        self.effective_date.setDisplayFormat("dd-MMM-yyyy")
+        form = QFormLayout(self)
+        form.addRow("Balance (debit +, credit -)", self.amount)
+        form.addRow("Effective date", self.effective_date)
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok
+            | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        form.addRow(buttons)
+
+
 class AccountsView(QWidget):
 
     def __init__(self, services, session):
@@ -73,6 +109,9 @@ class AccountsView(QWidget):
         self.btn_new.setObjectName("primary")
         self.btn_new.setEnabled(session.has(P.ACCOUNT_MANAGE))
         self.btn_new.clicked.connect(self._new)
+        self.btn_opening_balance = QPushButton("Set opening balance")
+        self.btn_opening_balance.setEnabled(False)
+        self.btn_opening_balance.clicked.connect(self._set_opening_balance)
 
         self.btn_save = QPushButton("Export")
         save_menu = QMenu(self.btn_save)
@@ -99,11 +138,13 @@ class AccountsView(QWidget):
         bar = QHBoxLayout()
         bar.addStretch()
         bar.addWidget(self.btn_new)
+        bar.addWidget(self.btn_opening_balance)
         bar.addWidget(self.btn_save)
 
         self.table = QTableWidget()
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.currentCellChanged.connect(self._selection_changed)
         fill_table(self.table, _HEADERS, [])
 
         layout = QVBoxLayout(self)
@@ -127,8 +168,8 @@ class AccountsView(QWidget):
                 f"{'    ' * self._indent_level(a.code)}{a.name}",
                 a.type,
                 a.header_name or "",
-                "",
-                "",
+                a.opening_balance,
+                a.current_balance,
                 a.is_active,
             )
             for a in self._rows
@@ -138,6 +179,13 @@ class AccountsView(QWidget):
         ok, rows = call_service(self, self._accounts.list_accounts, self._session, False)
         self._rows = rows if ok else []
         fill_table(self.table, _HEADERS, self._data())
+        self._selection_changed()
+
+    def _selection_changed(self, *_args) -> None:
+        self.btn_opening_balance.setEnabled(
+            self._session.has(P.ACCOUNT_MANAGE)
+            and 0 <= self.table.currentRow() < len(self._rows)
+        )
 
     def _new(self) -> None:
         ok, headers = call_service(
@@ -161,6 +209,27 @@ class AccountsView(QWidget):
                 dialog.name.text(),
                 dialog.type.currentText(),
                 dialog.header.currentData(),
+                dialog.opening_balance.text(),
+                _as_date(dialog.opening_balance_date.date()),
+            )
+            if ok:
+                self.refresh()
+
+    def _set_opening_balance(self) -> None:
+        row = self.table.currentRow()
+        if not 0 <= row < len(self._rows):
+            return
+        account = self._rows[row]
+        dialog = _OpeningBalanceDialog(account, self)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            effective = _as_date(dialog.effective_date.date())
+            ok, _ = call_service(
+                self,
+                self._accounts.set_opening_balance,
+                self._session,
+                account.id,
+                dialog.amount.text(),
+                effective,
             )
             if ok:
                 self.refresh()
