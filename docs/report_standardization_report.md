@@ -1,5 +1,10 @@
 # Report and grid heading standardization
 
+## Current project verification
+
+Current full pytest suite: **125 passed**. Current PostgreSQL schema version:
+**22**.
+
 ## Result
 
 Implemented the approved heading sets as shared constants in

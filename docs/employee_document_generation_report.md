@@ -1,5 +1,10 @@
 # Employee official document generation
 
+## Current project verification
+
+Current full pytest suite: **125 passed**. Current PostgreSQL schema version:
+**22**.
+
 ## Workflow
 
 The employee screen provides:

@@ -1,5 +1,13 @@
 # Accounting Voucher System Analysis
 
+## Current project verification
+
+This analysis records an earlier schema-11 migration attempt. The current
+PostgreSQL schema version is **22**, the current full pytest suite passes
+**125 tests**, and the live read-only accounting integrity validator passes.
+The historical schema and migration notes below describe the state at the
+time of that analysis, not the current database.
+
 ## Result
 
 The application code now supports Journal, Payment, Receipt, Contra, Sales,

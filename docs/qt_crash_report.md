@@ -1,5 +1,10 @@
 # Qt native access-violation investigation
 
+## Current project verification
+
+Current full pytest suite: **125 passed**. Current PostgreSQL schema version:
+**22**.
+
 ## Finding
 
 The reproducible native failure was at Qt application teardown, not during login,

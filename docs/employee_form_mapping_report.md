@@ -1,5 +1,10 @@
 # Employee application form field mapping
 
+## Current project verification
+
+Current full pytest suite: **125 passed**. Current PostgreSQL schema version:
+**22**.
+
 ## Immutable master
 
 The fixed master is:

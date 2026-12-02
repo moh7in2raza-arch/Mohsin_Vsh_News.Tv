@@ -13,6 +13,7 @@
 - [x] HR Document Center partial implementation; full suite: 120 passed; schema version remains 22.
 - [x] Phase 6a database backup/restore commands implemented with custom-format archive verification, new-database-only restore, and live integrity validation; full suite: 125 passed; schema version remains 22.
 - [x] Phase 6 packaging and release build verified: PyInstaller bundle includes 22 SQL migrations, required branding, voucher template, and approved HR master; Inno Setup installer compiled successfully.
+- [x] Current live-database validation: schema version 22; accounting integrity checks pass.
 
 ## Phases
 
@@ -39,6 +40,6 @@
   - [x] 6a PostgreSQL custom-format backup, archive verification, restore to a new database only, and restore integrity validation (125 tests pass; schema version 22)
   - [x] 6b PyInstaller and Inno Setup install/upgrade packaging, plus clean release build script (release build and installer compilation succeeded)
   - [x] 6c Clean-machine Word/PDF/print, install/upgrade, and backup/restore checklist supplied in `docs/CLEAN_MACHINE_TEST_CHECKLIST.md`
-- [ ] Phase 7: Documentation cleanup and final report
+- [x] Phase 7: Documentation cleanup and final report (legacy reports annotate current schema/test status; see `docs/FINAL_REPORT.md`)
 
 Update this checklist after each slice is implemented, fully tested, and committed.
