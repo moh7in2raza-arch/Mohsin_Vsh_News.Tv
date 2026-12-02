@@ -66,3 +66,7 @@
   append-only, and their reconciled state is derived from that link. Accountant
   and Admin roles can manage matches; report access remains governed by
   `report.view`.
+- `tools/validate_live_db.py` is a read-only command requiring schema version
+  20 or newer. It checks balanced and valid journal entries, overall trial
+  balance equality, and key accounting foreign-key relationships. It reports
+  violations without attempting automatic repairs.

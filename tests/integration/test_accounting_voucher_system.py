@@ -23,6 +23,7 @@ from src.app.domain.security import permissions as P
 from src.app.infrastructure.database.connection import get_connection
 from src.app.infrastructure.database.migrator import MIGRATIONS_DIR, _NAME
 from src.app.infrastructure.database.unit_of_work import UnitOfWork
+from tools.validate_live_db import run_checks
 
 
 @pytest.fixture
@@ -591,6 +592,15 @@ def test_bank_reconciliation_entry_match_unmatch_and_report(accounting):
            WHERE entity = 'bank_statement_line' AND entity_id = %s""",
         (statement_id,),
     ).fetchone()[0] == 3
+
+
+def test_live_database_validator_passes_on_balanced_accounting_schema(accounting):
+    conn, _, _ = accounting
+
+    results = run_checks(conn)
+
+    assert len(results) == 10
+    assert all(passed and violations == 0 for _, passed, violations in results)
 
 
 def test_customer_and_supplier_subledgers_include_posted_sales_and_settlements(

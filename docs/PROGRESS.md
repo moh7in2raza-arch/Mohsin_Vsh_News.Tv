@@ -10,7 +10,7 @@
 
 - [x] Phase 1: Security and session controls (58 tests pass; schema version 13)
 - [x] Phase 2: Employee module hardening (74 tests pass; schema version 14)
-- [ ] Phase 3: Accounting gaps
+- [x] Phase 3: Accounting gaps
   - [x] 3a Cost centers (81 tests pass; schema version 15)
   - [x] 3b Opening balances and current balance (84 tests pass; schema version 16)
   - [x] 3c Customer/supplier subledgers (87 tests pass; schema version 17)
@@ -18,7 +18,7 @@
   - [x] 3e Sales/Purchase quantity, rate, and amount (93 tests pass; schema version 19)
   - [x] 3f Balance Sheet and PDF export (94 tests pass; schema version 19)
   - [x] 3g Bank Reconciliation (95 tests pass; schema version 20)
-  - [ ] 3h Live-database validation script
+  - [x] 3h Live-database validation script (96 tests pass; schema version 20; live checks pass)
 - [ ] Phase 4: Attendance and payroll
 - [ ] Phase 5: HR Document Center
 - [ ] Phase 6: Backup, packaging, operations
