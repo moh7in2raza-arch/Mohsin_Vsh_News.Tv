@@ -49,8 +49,9 @@ class VoucherRepository:
         with self.conn.cursor() as cur:
             cur.executemany(
                 """INSERT INTO voucher_lines
-                       (voucher_id, account_id, debit, credit, description)
-                   VALUES (%s, %s, %s, %s, %s)""",
+                       (voucher_id, account_id, debit, credit, description,
+                        cost_center_id)
+                   VALUES (%s, %s, %s, %s, %s, %s)""",
                 [
                     (
                         voucher_id,
@@ -58,6 +59,7 @@ class VoucherRepository:
                         line["debit"],
                         line["credit"],
                         line["description"],
+                        line["cost_center_id"],
                     )
                     for line in lines
                 ],
@@ -95,8 +97,11 @@ class VoucherRepository:
         return fetch_all(
             self.conn,
             """SELECT l.account_id, a.code AS account_code, a.name AS account_name,
-                      l.debit, l.credit, COALESCE(l.description, '') AS description
+                      l.debit, l.credit, COALESCE(l.description, '') AS description,
+                      l.cost_center_id,
+                      COALESCE(cc.code || ' | ' || cc.name, '') AS cost_center_label
                FROM voucher_lines l JOIN accounts a ON a.id = l.account_id
+               LEFT JOIN cost_centers cc ON cc.id = l.cost_center_id
                WHERE l.voucher_id = %s ORDER BY l.id""",
             (voucher_id,),
         )
@@ -159,9 +164,19 @@ class VoucherRepository:
     def insert_journal_lines(self, entry_id, lines) -> None:
         with self.conn.cursor() as cur:
             cur.executemany(
-                """INSERT INTO journal_lines (entry_id, account_id, debit, credit)
-                   VALUES (%s, %s, %s, %s)""",
-                [(entry_id, l.account_id, l.debit, l.credit) for l in lines],
+                """INSERT INTO journal_lines
+                       (entry_id, account_id, debit, credit, cost_center_id)
+                   VALUES (%s, %s, %s, %s, %s)""",
+                    [
+                        (
+                            entry_id,
+                            line.account_id,
+                            line.debit,
+                            line.credit,
+                            line.cost_center_id,
+                        )
+                        for line in lines
+                    ],
             )
 
     def find_posting_entry(self, voucher_id):
@@ -174,7 +189,8 @@ class VoucherRepository:
     def get_journal_lines(self, entry_id) -> list[dict]:
         return fetch_all(
             self.conn,
-            "SELECT account_id, debit, credit FROM journal_lines WHERE entry_id = %s ORDER BY id",
+            """SELECT account_id, debit, credit, cost_center_id
+               FROM journal_lines WHERE entry_id = %s ORDER BY id""",
             (entry_id,),
         )
     

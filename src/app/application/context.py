@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from src.app.application.services.account_service import AccountService
     from src.app.application.services.auth_service import AuthService
+    from src.app.application.services.cost_center_service import CostCenterService
     from src.app.application.services.employee_service import EmployeeService
     from src.app.application.services.report_service import ReportService
     from src.app.application.services.voucher_service import VoucherService
@@ -23,4 +24,5 @@ class Services:
     reports: "ReportService"
     employees: "EmployeeService"
     company: "CompanyService | None" = None
+    cost_centers: "CostCenterService | None" = None
 

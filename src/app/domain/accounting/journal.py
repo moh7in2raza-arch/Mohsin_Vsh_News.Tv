@@ -16,16 +16,20 @@ class JournalLine:
     account_id: int
     debit: Decimal = ZERO
     credit: Decimal = ZERO
+    cost_center_id: int | None = None
 
 
-def make_line(account_id, debit="0", credit="0") -> JournalLine:
+def make_line(
+    account_id, debit="0", credit="0", cost_center_id: int | None = None
+) -> JournalLine:
     d = to_decimal(debit)
     c = to_decimal(credit)
     if d < 0 or c < 0:
         raise JournalError("Amounts cannot be negative")
     if (d > 0) == (c > 0):
         raise JournalError("A line must have a debit or a credit, not both or neither")
-    return JournalLine(int(account_id), d, c)
+    center_id = int(cost_center_id) if cost_center_id is not None else None
+    return JournalLine(int(account_id), d, c, center_id)
 
 
 def totals(lines) -> tuple[Decimal, Decimal]:
@@ -48,4 +52,7 @@ def validate_balanced(lines) -> Decimal:
 
 
 def reverse_lines(lines) -> list[JournalLine]:
-    return [JournalLine(l.account_id, l.credit, l.debit) for l in lines]
+    return [
+        JournalLine(l.account_id, l.credit, l.debit, l.cost_center_id)
+        for l in lines
+    ]

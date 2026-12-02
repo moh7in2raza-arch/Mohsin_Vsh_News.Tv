@@ -13,17 +13,27 @@ class ReportService:
     def __init__(self, uow_factory=UnitOfWork):
         self._uow_factory = uow_factory
 
-    def trial_balance(self, session: Session, as_of: date) -> list[TrialBalanceRow]:
+    def trial_balance(
+        self, session: Session, as_of: date, cost_center_id: int | None = None
+    ) -> list[TrialBalanceRow]:
         PermissionService.require(session.permissions, P.REPORT_VIEW)
         with self._uow_factory() as uow:
-            return [TrialBalanceRow(**r) for r in uow.reports.trial_balance(as_of)]
+            return [
+                TrialBalanceRow(**r)
+                for r in uow.reports.trial_balance(as_of, cost_center_id)
+            ]
 
     def account_ledger(self, session: Session, account_id: int,
-                       date_from: date, date_to: date) -> list[LedgerRow]:
+                       date_from: date, date_to: date,
+                       cost_center_id: int | None = None) -> list[LedgerRow]:
         PermissionService.require(session.permissions, P.REPORT_VIEW)
         with self._uow_factory() as uow:
-            opening = uow.reports.ledger_opening(account_id, date_from)
-            rows = uow.reports.ledger_rows(account_id, date_from, date_to)
+            opening = uow.reports.ledger_opening(
+                account_id, date_from, cost_center_id
+            )
+            rows = uow.reports.ledger_rows(
+                account_id, date_from, date_to, cost_center_id
+            )
         balance = Decimal(opening)
         result = [
             LedgerRow(

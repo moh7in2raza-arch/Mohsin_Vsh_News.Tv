@@ -11,9 +11,17 @@
 - [x] Phase 1: Security and session controls (58 tests pass; schema version 13)
 - [x] Phase 2: Employee module hardening (74 tests pass; schema version 14)
 - [ ] Phase 3: Accounting gaps
+  - [x] 3a Cost centers (81 tests pass; schema version 15)
+  - [ ] 3b Opening balances and current balance
+  - [ ] 3c Customer/supplier subledgers
+  - [ ] 3d Tax codes and calculation
+  - [ ] 3e Sales/Purchase quantity, rate, and amount
+  - [ ] 3f Balance Sheet and PDF export
+  - [ ] 3g Bank Reconciliation
+  - [ ] 3h Live-database validation script
 - [ ] Phase 4: Attendance and payroll
 - [ ] Phase 5: HR Document Center
 - [ ] Phase 6: Backup, packaging, operations
 - [ ] Phase 7: Documentation cleanup and final report
 
-Update this checklist after each phase is implemented, fully tested, and committed.
+Update this checklist after each slice is implemented, fully tested, and committed.

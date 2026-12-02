@@ -8,6 +8,7 @@ import pytest
 from psycopg import sql
 
 from src.app.application.services.account_service import AccountService
+from src.app.application.services.cost_center_service import CostCenterService
 from src.app.application.services.report_service import ReportService
 from src.app.application.services.voucher_service import VoucherError, VoucherService
 from src.app.application.session import Session
@@ -308,4 +309,58 @@ def test_voucher_types_edit_soft_delete_post_and_ledger(accounting):
         "SELECT COUNT(*) FROM journal_entries WHERE voucher_id = %s",
         (sales_voucher,),
     ).fetchone()[0] == 0
+
+
+def test_cost_center_allocation_posts_filters_and_reverses(accounting):
+    conn, factory, session = accounting
+    accounts = AccountService(factory)
+    vouchers = VoucherService(factory)
+    reports = ReportService(factory)
+    center_id = CostCenterService(factory).create(
+        session, f"CC-{uuid4().hex[:8]}", "Operations"
+    )
+    cash_id = accounts.create_account(session, "CC-1000", "CC cash", "Asset")
+    income_id = accounts.create_account(
+        session, "CC-4000", "CC income", "Income"
+    )
+
+    voucher_id = vouchers.create_draft(
+        session,
+        date.today(),
+        "Cost center allocation",
+        [
+            {
+                "account_id": cash_id,
+                "debit": "80.00",
+                "cost_center_id": center_id,
+            },
+            {
+                "account_id": income_id,
+                "credit": "80.00",
+                "cost_center_id": center_id,
+            },
+        ],
+    )
+    vouchers.submit(session, voucher_id)
+    vouchers.approve(session, voucher_id)
+    vouchers.post(session, voucher_id)
+
+    filtered = {
+        row.code: row
+        for row in reports.trial_balance(session, date.today(), center_id)
+    }
+    assert filtered["CC-1000"].debit == Decimal("80.00")
+    assert filtered["CC-4000"].credit == Decimal("80.00")
+    ledger = reports.account_ledger(
+        session, cash_id, date.today(), date.today(), center_id
+    )
+    assert ledger[-1].debit == Decimal("80.00")
+
+    vouchers.reverse(session, voucher_id)
+    assert conn.execute(
+        """SELECT COUNT(*) FROM journal_lines jl
+           JOIN journal_entries je ON je.id = jl.entry_id
+           WHERE je.voucher_id = %s AND jl.cost_center_id = %s""",
+        (voucher_id, center_id),
+    ).fetchone()[0] == 4
 

@@ -52,6 +52,7 @@ class ReportsView(QWidget):
         super().__init__()
         self._reports = services.reports
         self._accounts = services.accounts
+        self._cost_centers = getattr(services, "cost_centers", None)
         self._session = session
         self._tb_rows = []
         self._lg_rows = []
@@ -65,6 +66,8 @@ class ReportsView(QWidget):
     # ---- trial balance ----
     def _build_trial_balance(self) -> QWidget:
         self.tb_date = _date_edit(QDate.currentDate())
+        self.tb_cost_center = QComboBox()
+        self.tb_cost_center.addItem("All cost centers", None)
         run = QPushButton("Run")
         run.setObjectName("primary")
         run.clicked.connect(self._run_tb)
@@ -77,6 +80,8 @@ class ReportsView(QWidget):
         bar = QHBoxLayout()
         bar.addWidget(QLabel("As of"))
         bar.addWidget(self.tb_date)
+        bar.addWidget(QLabel("Cost center"))
+        bar.addWidget(self.tb_cost_center)
         bar.addWidget(run)
         bar.addStretch()
         bar.addWidget(export)
@@ -104,7 +109,8 @@ class ReportsView(QWidget):
 
     def _run_tb(self) -> None:
         ok, rows = call_service(self, self._reports.trial_balance, self._session,
-                                _py(self.tb_date))
+                                _py(self.tb_date),
+                                self.tb_cost_center.currentData())
         if ok:
             self._tb_rows = rows
             data = self._tb_data()
@@ -133,6 +139,8 @@ class ReportsView(QWidget):
     # ---- ledger ----
     def _build_ledger(self) -> QWidget:
         self.lg_account = QComboBox()
+        self.lg_cost_center = QComboBox()
+        self.lg_cost_center.addItem("All cost centers", None)
         today = QDate.currentDate()
         self.lg_from = _date_edit(QDate(today.year(), 1, 1))
         self.lg_to = _date_edit(today)
@@ -146,7 +154,9 @@ class ReportsView(QWidget):
         prn = QPushButton("Print")
         prn.clicked.connect(lambda: self._print_ledger(False))
         bar = QHBoxLayout()
-        for widget in (QLabel("Account"), self.lg_account, QLabel("From"), self.lg_from,
+        for widget in (QLabel("Account"), self.lg_account,
+                       QLabel("Cost center"), self.lg_cost_center,
+                       QLabel("From"), self.lg_from,
                        QLabel("To"), self.lg_to, run):
             bar.addWidget(widget)
         bar.addStretch()
@@ -171,7 +181,8 @@ class ReportsView(QWidget):
         if account_id is None:
             return
         ok, rows = call_service(self, self._reports.account_ledger, self._session,
-                                account_id, _py(self.lg_from), _py(self.lg_to))
+                                account_id, _py(self.lg_from), _py(self.lg_to),
+                                self.lg_cost_center.currentData())
         if ok:
             self._lg_rows = rows
             fill_table(self.lg_table, _LG_HEADERS, self._lg_data(), right_cols=(4, 5, 6))
@@ -187,6 +198,7 @@ class ReportsView(QWidget):
 
     def _ledger_subtitle(self) -> str:
         return (f"{self.lg_account.currentText()}  |  "
+                f"{self.lg_cost_center.currentText()}  |  "
                 f"{_py(self.lg_from):%d-%b-%Y} to {_py(self.lg_to):%d-%b-%Y}")
 
     def _export_ledger(self, file_format: str) -> None:
@@ -201,3 +213,15 @@ class ReportsView(QWidget):
             self.lg_account.clear()
             for a in accounts:
                 self.lg_account.addItem(f"{a.code} - {a.name}", a.id)
+        if self._cost_centers is not None:
+            ok, centers = call_service(
+                self, self._cost_centers.list_active, self._session
+            )
+            if ok:
+                for combo in (self.tb_cost_center, self.lg_cost_center):
+                    combo.clear()
+                    combo.addItem("All cost centers", None)
+                    for center in centers:
+                        combo.addItem(
+                            f'{center["code"]} - {center["name"]}', center["id"]
+                        )

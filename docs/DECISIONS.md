@@ -23,3 +23,9 @@
   directory. Only `employee.document_view` roles can list or open attachments;
   upload requires `employee.manage`. The database retains attachment metadata
   and prevents employee deletion while attachments remain.
+- Cost centers use unique, trimmed codes and names and are active on creation.
+  Their management permission is granted to Admin; voucher and report roles
+  can list active centers as needed for entry and filtering.
+- Voucher-line cost-center allocation is optional for backward compatibility.
+  Allocations are copied to posted journal lines and preserved on reversal;
+  ledger and trial-balance filters operate on those posted journal lines.

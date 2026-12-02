@@ -75,7 +75,7 @@ class VoucherService:
             validate_balanced(journal_lines)
         except JournalError as ex:
             raise VoucherError(str(ex)) from None
-        except (TypeError, KeyError, ArithmeticError):
+        except (TypeError, ValueError, KeyError, ArithmeticError):
             raise VoucherError("Invalid account or amount on a voucher line") from None
 
         with self._uow_factory() as uow:
@@ -84,6 +84,15 @@ class VoucherService:
             usable = uow.accounts.usable_ids({l.account_id for l in journal_lines})
             if any(l.account_id not in usable for l in journal_lines):
                 raise VoucherError("A voucher line uses an unknown or inactive account")
+            cost_center_ids = {
+                line.cost_center_id
+                for line in journal_lines
+                if line.cost_center_id is not None
+            }
+            if cost_center_ids and (
+                uow.cost_centers.active_ids(cost_center_ids) != cost_center_ids
+            ):
+                raise VoucherError("A voucher line uses an unknown or inactive cost center")
             account_details = uow.accounts.posting_details(
                 {line.account_id for line in journal_lines}
             )
@@ -125,7 +134,7 @@ class VoucherService:
             validate_balanced(journal_lines)
         except JournalError as ex:
             raise VoucherError(str(ex)) from None
-        except (TypeError, KeyError, ArithmeticError):
+        except (TypeError, ValueError, KeyError, ArithmeticError):
             raise VoucherError("Invalid account or amount on a voucher line") from None
 
         with self._uow_factory() as uow:
@@ -141,6 +150,15 @@ class VoucherService:
             usable = uow.accounts.usable_ids({line.account_id for line in journal_lines})
             if any(line.account_id not in usable for line in journal_lines):
                 raise VoucherError("A voucher line uses an unknown or inactive account")
+            cost_center_ids = {
+                line.cost_center_id
+                for line in journal_lines
+                if line.cost_center_id is not None
+            }
+            if cost_center_ids and (
+                uow.cost_centers.active_ids(cost_center_ids) != cost_center_ids
+            ):
+                raise VoucherError("A voucher line uses an unknown or inactive cost center")
             account_details = uow.accounts.posting_details(
                 {line.account_id for line in journal_lines}
             )
@@ -167,10 +185,12 @@ class VoucherService:
         journal_lines = []
         persisted_lines = []
         for line in lines:
+            cost_center_id = line.get("cost_center_id")
             journal_line = make_line(
                 line["account_id"],
                 line.get("debit", "0"),
                 line.get("credit", "0"),
+                cost_center_id,
             )
             journal_lines.append(journal_line)
             persisted_lines.append(
@@ -179,6 +199,7 @@ class VoucherService:
                     "debit": journal_line.debit,
                     "credit": journal_line.credit,
                     "description": str(line.get("description") or "").strip() or None,
+                    "cost_center_id": journal_line.cost_center_id,
                 }
             )
         return journal_lines, persisted_lines
@@ -279,7 +300,10 @@ class VoucherService:
         PermissionService.require(session.permissions, P.VOUCHER_POST)
         with self._uow_factory() as uow:
             header = self._locked(uow, voucher_id)
-            lines = [JournalLine(r["account_id"], r["debit"], r["credit"])
+            lines = [JournalLine(
+                r["account_id"], r["debit"], r["credit"],
+                r.get("cost_center_id"),
+            )
                      for r in uow.vouchers.get_lines(voucher_id)]
             try:
                 validate_balanced(lines)
@@ -312,7 +336,10 @@ class VoucherService:
             original = uow.vouchers.find_posting_entry(voucher_id)
             if original is None:
                 raise VoucherError("Posted entry not found for this voucher")
-            lines = [JournalLine(r["account_id"], r["debit"], r["credit"])
+            lines = [JournalLine(
+                r["account_id"], r["debit"], r["credit"],
+                r.get("cost_center_id"),
+            )
                      for r in uow.vouchers.get_journal_lines(original)]
             entry_id = uow.vouchers.create_journal_entry(
                 voucher_id, session.user_id, kind="Reversal", reverses_entry_id=original

@@ -53,6 +53,7 @@ class VouchersView(QWidget):
         super().__init__()
         self._vouchers = services.vouchers
         self._accounts = services.accounts
+        self._cost_centers = getattr(services, "cost_centers", None)
         self._company = services.company
         self._session = session
         self._rows = []
@@ -161,8 +162,17 @@ class VouchersView(QWidget):
         if ok:
             self._selected_voucher_detail = detail
             self._selected_detail = [
-                (line.account_code, line.account_name, line.description,
-                 line.debit, line.credit)
+                (
+                    line.account_code,
+                    line.account_name,
+                    line.description + (
+                        f" [Cost center: {line.cost_center_label}]"
+                        if line.cost_center_label
+                        else ""
+                    ),
+                    line.debit,
+                    line.credit,
+                )
                 for line in detail.lines
             ]
             fill_table(self.detail, _HEADERS, self._selected_detail, right_cols=(3, 4))
@@ -209,7 +219,10 @@ class VouchersView(QWidget):
             QMessageBox.information(self, "No accounts",
                                     "At least two active PostgreSQL account heads are required.")
             return
-        dialog = VoucherDialog(accounts, self, voucher_type=voucher_type)
+        centers = self._list_cost_centers()
+        dialog = VoucherDialog(
+            accounts, self, voucher_type=voucher_type, cost_centers=centers
+        )
         if dialog.exec() == QDialog.DialogCode.Accepted:
             ok, _ = call_service(self, self._vouchers.create_draft, self._session,
                                  **dialog.values())
@@ -239,7 +252,10 @@ class VouchersView(QWidget):
         )
         if not ok:
             return
-        dialog = VoucherDialog(accounts, self, voucher=detail)
+        dialog = VoucherDialog(
+            accounts, self, voucher=detail,
+            cost_centers=self._list_cost_centers(),
+        )
         if dialog.exec() == QDialog.DialogCode.Accepted:
             ok, _ = call_service(
                 self,
@@ -250,6 +266,14 @@ class VouchersView(QWidget):
             )
             if ok:
                 self.refresh()
+
+    def _list_cost_centers(self):
+        if self._cost_centers is None:
+            return []
+        ok, centers = call_service(
+            self, self._cost_centers.list_active, self._session
+        )
+        return centers if ok else []
 
     def _move(self, action: str, confirm: bool = False) -> None:
         v = self._selected()

@@ -5,6 +5,7 @@ from src.app.application.context import Services
 from src.app.application.services.account_service import AccountService
 from src.app.application.services.auth_service import AuthService
 from src.app.application.services.company_service import CompanyService
+from src.app.application.services.cost_center_service import CostCenterService
 from src.app.application.services.employee_service import EmployeeService
 from src.app.application.services.report_service import ReportService   
 from src.app.application.services.voucher_service import VoucherService
@@ -23,5 +24,6 @@ def build_services() -> Services:
         reports=ReportService(),
         employees=EmployeeService(),
         company=CompanyService(),
+        cost_centers=CostCenterService(),
     )
 

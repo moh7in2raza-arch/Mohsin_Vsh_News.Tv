@@ -85,3 +85,30 @@ def test_new_voucher_defaults_to_journal_and_captures_reference():
     finally:
         dialog.close()
         app.processEvents()
+
+
+def test_cost_center_is_assigned_to_the_selected_voucher_line():
+    app = QApplication.instance() or QApplication([])
+    accounts = [
+        SimpleNamespace(id=1, code="1000", name="Cash"),
+        SimpleNamespace(id=2, code="4000", name="Revenue"),
+    ]
+    centers = [{"id": 7, "code": "OPS", "name": "Operations"}]
+    dialog = VoucherDialog(accounts, cost_centers=centers)
+    try:
+        dialog.table.cellWidget(0, 0).setCurrentIndex(
+            dialog.table.cellWidget(0, 0).findData(1)
+        )
+        dialog.table.cellWidget(1, 0).setCurrentIndex(
+            dialog.table.cellWidget(1, 0).findData(2)
+        )
+        dialog.table.cellWidget(0, 3).setText("10")
+        dialog.table.cellWidget(1, 4).setText("10")
+        dialog.table.setCurrentCell(0, 0)
+        dialog.cost_center.setCurrentIndex(dialog.cost_center.findData(7))
+        values = dialog.values()
+        assert values["lines"][0]["cost_center_id"] == 7
+        assert values["lines"][1]["cost_center_id"] is None
+    finally:
+        dialog.close()
+        app.processEvents()

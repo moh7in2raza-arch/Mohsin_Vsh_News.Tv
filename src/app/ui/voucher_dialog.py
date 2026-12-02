@@ -36,11 +36,15 @@ def _amount(edit: QLineEdit) -> Decimal:
 class VoucherDialog(QDialog):
     """Voucher entry form. Returns plain values; the service validates them."""
 
-    def __init__(self, accounts, parent=None, voucher=None, voucher_type=None):
+    def __init__(
+        self, accounts, parent=None, voucher=None, voucher_type=None,
+        cost_centers=None,
+    ):
         super().__init__(parent)
         self.setWindowTitle("Edit draft voucher" if voucher else "New voucher")
         self.resize(760, 480)
         self._accounts = accounts
+        self._cost_centers = cost_centers or []
 
         self.voucher_type = QComboBox()
         self.voucher_type.addItems(VOUCHER_TYPES)
@@ -82,6 +86,20 @@ class VoucherDialog(QDialog):
         self.table = QTableWidget(0, len(VOUCHER_HEADINGS))
         self.table.setHorizontalHeaderLabels(list(VOUCHER_HEADINGS))
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.table.currentCellChanged.connect(
+            lambda row, *_: self._load_cost_center(row)
+        )
+        self.cost_center = QComboBox()
+        self.cost_center.addItem("", None)
+        for center in self._cost_centers:
+            self.cost_center.addItem(
+                f'{center["code"]} | {center["name"]}', center["id"]
+            )
+        self.cost_center.currentIndexChanged.connect(self._assign_cost_center)
+        cost_center_row = QHBoxLayout()
+        cost_center_row.addWidget(QLabel("Cost center for selected line"))
+        cost_center_row.addWidget(self.cost_center)
+        cost_center_row.addStretch()
         add = QPushButton("Add line")
         add.clicked.connect(self.add_row)
         remove = QPushButton("Remove selected line")
@@ -100,6 +118,7 @@ class VoucherDialog(QDialog):
 
         layout = QVBoxLayout(self)
         layout.addLayout(form)
+        layout.addLayout(cost_center_row)
         layout.addWidget(self.table)
         layout.addLayout(tools)
         layout.addWidget(self.summary)
@@ -162,17 +181,48 @@ class VoucherDialog(QDialog):
             edit.setPlaceholderText("0.00")
             edit.textChanged.connect(self._refresh)
             self.table.setCellWidget(row, col, edit)
+        self.table.setItem(row, 2, QTableWidgetItem())
+        self.table.item(row, 2).setData(
+            Qt.ItemDataRole.UserRole,
+            getattr(line, "cost_center_id", None) if line is not None else None,
+        )
         if line is not None:
             combo.setCurrentIndex(combo.findData(line.account_id))
             self.table.item(row, 2).setText(line.description)
             self.table.cellWidget(row, 3).setText(str(line.debit))
             self.table.cellWidget(row, 4).setText(str(line.credit))
+        self.table.setCurrentCell(row, 0)
+        self._load_cost_center(row)
         self._refresh()
+
+    def _load_cost_center(self, row: int) -> None:
+        if row < 0:
+            return
+        item = self.table.item(row, 2)
+        center_id = item.data(Qt.ItemDataRole.UserRole) if item else None
+        index = self.cost_center.findData(center_id)
+        if center_id is not None and index < 0:
+            self.cost_center.addItem(
+                f"Unavailable cost center #{center_id}", center_id
+            )
+            index = self.cost_center.count() - 1
+        self.cost_center.blockSignals(True)
+        self.cost_center.setCurrentIndex(index if index >= 0 else 0)
+        self.cost_center.blockSignals(False)
+
+    def _assign_cost_center(self) -> None:
+        row = self.table.currentRow()
+        if row >= 0:
+            self.table.item(row, 2).setData(
+                Qt.ItemDataRole.UserRole, self.cost_center.currentData()
+            )
 
     def _remove_row(self) -> None:
         row = self.table.currentRow()
         if row >= 0:
             self.table.removeRow(row)
+            if self.table.rowCount():
+                self.table.setCurrentCell(min(row, self.table.rowCount() - 1), 0)
             self._refresh()
 
     def _read(self):
@@ -192,6 +242,9 @@ class VoucherDialog(QDialog):
                     "debit": debit,
                     "credit": credit,
                     "description": self.table.item(r, 2).text().strip(),
+                    "cost_center_id": self.table.item(r, 2).data(
+                        Qt.ItemDataRole.UserRole
+                    ),
                 }
             )
         return lines, ok

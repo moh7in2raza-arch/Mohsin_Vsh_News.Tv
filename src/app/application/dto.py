@@ -39,6 +39,8 @@ class VoucherLineRow:
     debit: Decimal
     credit: Decimal
     description: str = ""
+    cost_center_id: int | None = None
+    cost_center_label: str = ""
 
 
 @dataclass(frozen=True)
