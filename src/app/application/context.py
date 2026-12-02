@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from src.app.application.services.auth_service import AuthService
     from src.app.application.services.cost_center_service import CostCenterService
     from src.app.application.services.employee_service import EmployeeService
+    from src.app.application.services.payroll_service import PayrollService
     from src.app.application.services.party_service import PartyService
     from src.app.application.services.tax_code_service import TaxCodeService
     from src.app.application.services.report_service import ReportService
@@ -35,4 +36,5 @@ class Services:
     tax_codes: "TaxCodeService | None" = None
     bank_reconciliation: "BankReconciliationService | None" = None
     attendance: "AttendanceImportService | None" = None
+    payroll: "PayrollService | None" = None
 

@@ -8,8 +8,8 @@
 
 ## Current verified state
 
-- [x] Attendance import implemented and committed; full suite: 105 passed.
-- [x] Live PostgreSQL schema version: 21.
+- [x] Attendance import and payroll implemented and committed; full suite: 111 passed.
+- [x] Live PostgreSQL schema version: 22.
 
 ## Phases
 
@@ -24,9 +24,9 @@
   - [x] 3f Balance Sheet and PDF export (94 tests pass; schema version 19)
   - [x] 3g Bank Reconciliation (95 tests pass; schema version 20)
   - [x] 3h Live-database validation script (96 tests pass; schema version 20; live checks pass)
-- [ ] Phase 4: Attendance and payroll
+- [x] Phase 4: Attendance and payroll (111 tests pass; schema version 22)
   - [x] iVMS CSV/XLS/XLSX attendance import, row validation, duplicate protection, and import logs (105 tests pass; schema version 21)
-  - [ ] Payroll salary structures, calculations, payslips, and accounting posting
+  - [x] Salary structures, attendance-based calculations, payroll runs, payslip PDF export, and accounting voucher posting
 - [ ] Phase 5: HR Document Center
 - [ ] Phase 6: Backup, packaging, operations
 - [ ] Phase 7: Documentation cleanup and final report

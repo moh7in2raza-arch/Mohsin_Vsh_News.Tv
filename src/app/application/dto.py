@@ -179,3 +179,18 @@ class AttendanceImportResult:
     duplicate_count: int
     rejected_count: int
     status: str
+
+
+@dataclass(frozen=True)
+class PayrollRunResult:
+    run_id: int
+    period_start: date
+    period_end: date
+    working_days: int
+    employee_count: int
+    total_base: Decimal
+    total_allowances: Decimal
+    total_deductions: Decimal
+    total_net: Decimal
+    status: str
+    voucher_id: int | None = None

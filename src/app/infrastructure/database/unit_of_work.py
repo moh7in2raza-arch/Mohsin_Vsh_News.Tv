@@ -38,6 +38,9 @@ from src.app.infrastructure.repositories.bank_reconciliation_repository import (
 from src.app.infrastructure.repositories.attendance_repository import (
     AttendanceRepository,
 )
+from src.app.infrastructure.repositories.payroll_repository import (
+    PayrollRepository,
+)
 
 
 class UnitOfWork:
@@ -74,6 +77,7 @@ class UnitOfWork:
         self.tax_codes = TaxCodeRepository(self._conn)
         self.bank_reconciliation = BankReconciliationRepository(self._conn)
         self.attendance = AttendanceRepository(self._conn)
+        self.payroll = PayrollRepository(self._conn)
 
         # HR
         self.employees = EmployeeRepository(self._conn)

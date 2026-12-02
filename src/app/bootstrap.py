@@ -12,6 +12,7 @@ from src.app.application.services.company_service import CompanyService
 from src.app.application.services.cost_center_service import CostCenterService
 from src.app.application.services.employee_service import EmployeeService
 from src.app.application.services.party_service import PartyService
+from src.app.application.services.payroll_service import PayrollService
 from src.app.application.services.tax_code_service import TaxCodeService
 from src.app.application.services.report_service import ReportService   
 from src.app.application.services.voucher_service import VoucherService
@@ -35,5 +36,6 @@ def build_services() -> Services:
         tax_codes=TaxCodeService(),
         bank_reconciliation=BankReconciliationService(),
         attendance=AttendanceImportService(),
+        payroll=PayrollService(),
     )
 

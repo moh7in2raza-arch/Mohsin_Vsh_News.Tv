@@ -80,3 +80,17 @@
   are rejected instead of silently shifting device-local attendance times.
   `attendance.import` is required for preview, import, and log access. Workbook
   support uses the `openpyxl` and `xlrd` dependencies declared in `pyproject.toml`.
+- Payroll uses each employee's existing monthly salary as the base and records
+  active salary-structure assignments with fixed monthly allowance and
+  deduction components. Recorded attendance is the count of distinct local
+  punch dates in the calendar month; paid days are capped at the configured
+  working-day count. Base salary and each component are prorated by
+  paid-days/working-days and rounded half-up to currency precision. Every
+  active employee must be assigned before a monthly run can be generated, and
+  only one run is allowed per month. Base pay and allowances debit configured
+  expense accounts; deductions and net pay credit configured liability
+  accounts. Posting reuses the existing voucher create/submit/approve/post
+  workflow inside the payroll UnitOfWork transaction. The `payroll.manage`
+  permission is granted to Admin and Accountant; voucher workflow permissions
+  remain independently required to post. Payslips use the shared VSH PDF
+  print/export workflow and contain only calculated payroll facts.

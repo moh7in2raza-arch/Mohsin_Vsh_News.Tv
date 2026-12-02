@@ -1,4 +1,5 @@
 from datetime import date
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
@@ -19,6 +20,7 @@ from src.app.application.services.cost_center_service import CostCenterService
 from src.app.application.services.employee_service import EmployeeService
 from src.app.application.services.party_service import PartyService
 from src.app.application.services.permission_service import PermissionDenied
+from src.app.application.services.payroll_service import PayrollError, PayrollService
 from src.app.application.services.tax_code_service import TaxCodeService
 from src.app.application.services.report_service import ReportService
 from src.app.application.services.voucher_service import VoucherError, VoucherService
@@ -681,6 +683,140 @@ def test_attendance_import_logs_imported_duplicate_and_invalid_rows(accounting):
            WHERE entity = 'attendance_import_batch' AND entity_id = %s""",
         (result.batch_id,),
     ).fetchone()[0] == 1
+
+
+def test_payroll_run_calculates_payslips_and_posts_through_voucher_workflow(
+    accounting,
+):
+    conn, factory, session = accounting
+    conn.execute(
+        "INSERT INTO departments (code, name) VALUES ('PAY', 'Payroll Test')"
+    )
+    employee = Employee(
+        employee_id="PAY-001",
+        full_name="Payroll Test",
+        cnic="54321-7654321-9",
+        phone="03007654321",
+        email="payroll@example.com",
+        department="Payroll Test",
+        designation="Producer",
+        joining_date=date.today(),
+        salary=Decimal("3000.00"),
+        status="Active",
+    )
+    EmployeeService(factory).create_employee(session, employee)
+    unassigned_employee = Employee(
+        employee_id="PAY-UNASSIGNED",
+        full_name="Unassigned Payroll Test",
+        cnic="54321-7654321-8",
+        phone="03007654322",
+        email="payroll-unassigned@example.com",
+        department="Payroll Test",
+        designation="Assistant",
+        joining_date=date.today(),
+        salary=Decimal("2000.00"),
+        status="Active",
+    )
+    EmployeeService(factory).create_employee(session, unassigned_employee)
+
+    accounts = {
+        account.name.casefold(): account
+        for account in AccountService(factory).list_accounts(session)
+    }
+    payroll = PayrollService(factory)
+    structure_id = payroll.create_salary_structure(
+        session,
+        "Monthly Production",
+        accounts["salary expense"].id,
+        accounts["salaries payable"].id,
+        [
+            {
+                "name": "Housing",
+                "component_type": "Allowance",
+                "amount": Decimal("100.00"),
+                "account_id": accounts["rent expense"].id,
+            },
+            {
+                "name": "Withholding",
+                "component_type": "Deduction",
+                "amount": Decimal("50.00"),
+                "account_id": accounts["accounts payable"].id,
+            },
+        ],
+    )
+    payroll.assign_employee(session, employee.employee_id, structure_id)
+
+    month = date.today().replace(day=1)
+    punches = [
+        {
+            "Employee": employee.employee_id,
+            "Punch": (
+                month + timedelta(days=index)
+            ).isoformat() + "T08:00:00",
+        }
+        for index in range(13)
+    ]
+    attendance = AttendanceImportService(factory).import_rows(
+        session,
+        "payroll-attendance.csv",
+        punches,
+        {
+            "employee_code": "Employee",
+            "punch_datetime": "Punch",
+            "punch_date": None,
+            "punch_time": None,
+            "device_id": None,
+        },
+    )
+    assert attendance.imported_count == 13
+
+    with pytest.raises(PayrollError, match="Assign every active"):
+        payroll.create_monthly_run(session, month, 26)
+    payroll.assign_employee(
+        session, unassigned_employee.employee_id, structure_id
+    )
+
+    result = payroll.create_monthly_run(session, month, 26)
+    assert result.employee_count == 2
+    assert result.total_base == Decimal("1500.00")
+    assert result.total_allowances == Decimal("50.00")
+    assert result.total_deductions == Decimal("25.00")
+    assert result.total_net == Decimal("1525.00")
+    with pytest.raises(PayrollError, match="already exists"):
+        payroll.create_monthly_run(session, month, 26)
+
+    item = next(
+        item
+        for item in payroll.list_run_items(session, result.run_id)
+        if item["employee_code"] == employee.employee_id
+    )
+    payslip = payroll.get_payslip(session, item["id"])
+    assert payslip["employee_code"] == employee.employee_id
+    assert payslip["net_amount"] == Decimal("1525.00")
+    assert [component["component_name"] for component in payslip["components"]] == [
+        "Housing", "Withholding",
+    ]
+
+    restricted = Session(
+        session.user_id, session.username, frozenset({P.PAYROLL_MANAGE})
+    )
+    with pytest.raises(PermissionDenied, match="voucher.create"):
+        payroll.post_run(restricted, result.run_id)
+    assert payroll.list_runs(session)[0]["status"] == "Draft"
+
+    voucher_id = payroll.post_run(session, result.run_id)
+    voucher = VoucherService(factory).get_voucher(session, voucher_id)
+    assert voucher.header.status == "Posted"
+    run = next(run for run in payroll.list_runs(session) if run["id"] == result.run_id)
+    assert run["status"] == "Posted"
+    assert run["voucher_id"] == voucher_id
+    assert sum(line.debit for line in voucher.lines) == Decimal("1550.00")
+    assert sum(line.credit for line in voucher.lines) == Decimal("1550.00")
+    assert conn.execute(
+        """SELECT COUNT(*) FROM audit_log
+           WHERE entity = 'payroll_run' AND entity_id = %s""",
+        (result.run_id,),
+    ).fetchone()[0] == 2
 
 
 def test_customer_and_supplier_subledgers_include_posted_sales_and_settlements(
