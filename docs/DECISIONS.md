@@ -59,3 +59,10 @@
   and expense balances are combined as current period earnings under capital
   and reserves. The report shows a balance difference so imbalances remain
   visible rather than being hidden by a balancing plug.
+- Bank statement lines are entered with a signed amount: positive increases
+  the bank balance and negative decreases it. Matching requires the same active
+  bank account and an exact signed amount. The statement line stores the
+  reconciled flag and unique journal-line link; posted journal rows remain
+  append-only, and their reconciled state is derived from that link. Accountant
+  and Admin roles can manage matches; report access remains governed by
+  `report.view`.

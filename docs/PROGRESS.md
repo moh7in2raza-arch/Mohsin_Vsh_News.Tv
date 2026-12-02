@@ -17,7 +17,7 @@
   - [x] 3d Tax codes and calculation (90 tests pass; schema version 18)
   - [x] 3e Sales/Purchase quantity, rate, and amount (93 tests pass; schema version 19)
   - [x] 3f Balance Sheet and PDF export (94 tests pass; schema version 19)
-  - [ ] 3g Bank Reconciliation
+  - [x] 3g Bank Reconciliation (95 tests pass; schema version 20)
   - [ ] 3h Live-database validation script
 - [ ] Phase 4: Attendance and payroll
 - [ ] Phase 5: HR Document Center

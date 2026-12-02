@@ -8,12 +8,17 @@ import pytest
 from psycopg import sql
 
 from src.app.application.services.account_service import AccountService
+from src.app.application.services.bank_reconciliation_service import (
+    BankReconciliationError,
+    BankReconciliationService,
+)
 from src.app.application.services.cost_center_service import CostCenterService
 from src.app.application.services.party_service import PartyService
 from src.app.application.services.tax_code_service import TaxCodeService
 from src.app.application.services.report_service import ReportService
 from src.app.application.services.voucher_service import VoucherError, VoucherService
 from src.app.application.session import Session
+from src.app.application.services.permission_service import PermissionDenied
 from src.app.domain.security import permissions as P
 from src.app.infrastructure.database.connection import get_connection
 from src.app.infrastructure.database.migrator import MIGRATIONS_DIR, _NAME
@@ -492,6 +497,100 @@ def test_balance_sheet_groups_balances_and_includes_current_earnings(accounting)
     assert capital_rows["BS-3200"].amount == Decimal("120.00")
     assert report.total_assets == Decimal("170.00")
     assert report.total_liabilities_and_capital == Decimal("170.00")
+
+
+def test_bank_reconciliation_entry_match_unmatch_and_report(accounting):
+    conn, factory, session = accounting
+    accounts = AccountService(factory)
+    vouchers = VoucherService(factory)
+    reconciliation = BankReconciliationService(factory)
+    bank_id = next(
+        account.id
+        for account in accounts.list_accounts(session)
+        if account.name.lower() == "cash in hand"
+    )
+    voucher_id = vouchers.create_draft(
+        session,
+        date.today(),
+        "Bank deposit",
+        [
+            {"account_id": bank_id, "debit": "100"},
+            {
+                "account_id": next(
+                    account.id
+                    for account in accounts.list_accounts(session)
+                    if account.name.lower() == "service income"
+                ),
+                "credit": "100",
+            },
+        ],
+    )
+    vouchers.submit(session, voucher_id)
+    vouchers.approve(session, voucher_id)
+    vouchers.post(session, voucher_id)
+    journal_line_id = conn.execute(
+        """SELECT jl.id FROM journal_lines jl
+           JOIN journal_entries je ON je.id = jl.entry_id
+           WHERE je.voucher_id = %s AND jl.account_id = %s""",
+        (voucher_id, bank_id),
+    ).fetchone()[0]
+
+    statement_id = reconciliation.add_statement_line(
+        session, bank_id, date.today(), "Customer deposit", "100.00", "BANK-001"
+    )
+    with pytest.raises(BankReconciliationError, match="already exists"):
+        reconciliation.add_statement_line(
+            session, bank_id, date.today(), "Duplicate", "100", "BANK-001"
+        )
+    mismatch_id = reconciliation.add_statement_line(
+        session, bank_id, date.today(), "Incorrect bank amount", "99", "BANK-002"
+    )
+    with pytest.raises(PermissionDenied):
+        reconciliation.add_statement_line(
+            Session(session.user_id, "readonly", frozenset({P.REPORT_VIEW})),
+            bank_id,
+            date.today(),
+            "Unauthorized",
+            "1",
+        )
+
+    before_match = reconciliation.report(
+        session, bank_id, date.today(), date.today()
+    )
+    assert {row.status for row in before_match} == {"STATEMENT ONLY", "BOOK ONLY"}
+    with pytest.raises(BankReconciliationError, match="signed bank journal"):
+        reconciliation.match(session, mismatch_id, journal_line_id)
+
+    reconciliation.match(session, statement_id, journal_line_id)
+    statement = reconciliation.statement_lines(
+        session, bank_id, date.today(), date.today()
+    )[0]
+    assert statement.is_reconciled
+    assert statement.voucher_no
+    assert reconciliation.unmatched_book_lines(
+        session, bank_id, date.today(), date.today()
+    ) == []
+    matched_report = reconciliation.report(
+        session, bank_id, date.today(), date.today()
+    )
+    matched = [row for row in matched_report if row.status == "MATCHED"]
+    assert len(matched) == 1
+    assert matched[0].book_amount == Decimal("100.00")
+
+    reconciliation.unmatch(session, statement_id)
+    assert not reconciliation.statement_lines(
+        session, bank_id, date.today(), date.today()
+    )[0].is_reconciled
+    assert len(
+        reconciliation.unmatched_book_lines(
+            session, bank_id, date.today(), date.today()
+        )
+    ) == 1
+    assert conn.execute(
+        """SELECT COUNT(*) FROM audit_log
+           WHERE entity = 'bank_statement_line' AND entity_id = %s""",
+        (statement_id,),
+    ).fetchone()[0] == 3
 
 
 def test_customer_and_supplier_subledgers_include_posted_sales_and_settlements(

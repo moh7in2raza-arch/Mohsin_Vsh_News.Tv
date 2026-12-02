@@ -44,6 +44,34 @@ BANK_RECONCILIATION_HEADINGS = (
     "Amount",
 )
 
+BANK_STATEMENT_HEADINGS = (
+    "Date",
+    "Reference",
+    "Description",
+    "Signed Amount",
+    "Reconciled",
+)
+
+BANK_BOOK_HEADINGS = (
+    "Date",
+    "Voucher No",
+    "Narration",
+    "Debit",
+    "Credit",
+    "Signed Amount",
+)
+
+BANK_RECONCILIATION_REPORT_HEADINGS = (
+    "Statement Date",
+    "Bank Reference",
+    "Description",
+    "Statement Amount",
+    "Voucher No",
+    "Voucher Date",
+    "Book Amount",
+    "Status",
+)
+
 USERS_HEADINGS = (
     "UserName",
     "Designation",

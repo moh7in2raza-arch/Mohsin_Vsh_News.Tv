@@ -129,3 +129,44 @@ class BalanceSheetReport:
     current_earnings: Decimal
     total_assets: Decimal
     total_liabilities_and_capital: Decimal
+
+
+@dataclass(frozen=True)
+class BankAccountRow:
+    id: int
+    code: str
+    name: str
+
+
+@dataclass(frozen=True)
+class BankStatementRow:
+    id: int
+    statement_date: date
+    reference: str
+    description: str
+    amount: Decimal
+    is_reconciled: bool
+    voucher_no: str = ""
+
+
+@dataclass(frozen=True)
+class BankBookLineRow:
+    id: int
+    entry_date: date
+    voucher_no: str
+    narration: str
+    debit: Decimal
+    credit: Decimal
+    signed_amount: Decimal
+
+
+@dataclass(frozen=True)
+class BankReconciliationRow:
+    statement_date: date
+    reference: str
+    description: str
+    statement_amount: Decimal | None
+    voucher_no: str
+    voucher_date: date | None
+    book_amount: Decimal | None
+    status: str

@@ -16,7 +16,10 @@ from src.app.ui.admin_views import UsersRolesView
 from src.app.ui.employees_view import EmployeesView
 from src.app.ui.report_headings import (
     ACCOUNTS_HEADINGS,
+    BANK_BOOK_HEADINGS,
     BANK_RECONCILIATION_HEADINGS,
+    BANK_RECONCILIATION_REPORT_HEADINGS,
+    BANK_STATEMENT_HEADINGS,
     BALANCE_SHEET_ASSET_HEADINGS,
     BALANCE_SHEET_HEADINGS,
     BALANCE_SHEET_LIABILITY_HEADINGS,
@@ -60,6 +63,16 @@ def test_approved_heading_sets_and_text_formats():
     )
     assert BANK_RECONCILIATION_HEADINGS == (
         "Date", "PV/RV No", "Party / Account", "Chq No", "Chq Date", "Amount",
+    )
+    assert BANK_STATEMENT_HEADINGS == (
+        "Date", "Reference", "Description", "Signed Amount", "Reconciled",
+    )
+    assert BANK_BOOK_HEADINGS == (
+        "Date", "Voucher No", "Narration", "Debit", "Credit", "Signed Amount",
+    )
+    assert BANK_RECONCILIATION_REPORT_HEADINGS == (
+        "Statement Date", "Bank Reference", "Description", "Statement Amount",
+        "Voucher No", "Voucher Date", "Book Amount", "Status",
     )
     assert USERS_HEADINGS == (
         "UserName", "Designation", "Add/Edit Rights", "Delete Rights",
@@ -162,6 +175,12 @@ def test_active_grids_use_approved_headings():
         assert _column_headers(widgets[0].table) == ACCOUNTS_HEADINGS
         assert _column_headers(widgets[1].tb_table) == TRIAL_BALANCE_HEADINGS
         assert _column_headers(widgets[1].bs_table) == BALANCE_SHEET_HEADINGS
+        assert _column_headers(widgets[1].br_statement_table) == BANK_STATEMENT_HEADINGS
+        assert _column_headers(widgets[1].br_book_table) == BANK_BOOK_HEADINGS
+        assert (
+            _column_headers(widgets[1].br_report_table)
+            == BANK_RECONCILIATION_REPORT_HEADINGS
+        )
         assert _column_headers(widgets[1].lg_table) == GENERAL_LEDGER_HEADINGS
         assert _column_headers(widgets[2].detail) == VOUCHER_HEADINGS
         assert _column_headers(widgets[3].table) == VOUCHER_HEADINGS

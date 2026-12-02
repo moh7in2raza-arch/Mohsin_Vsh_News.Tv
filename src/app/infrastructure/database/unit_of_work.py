@@ -32,6 +32,9 @@ from src.app.infrastructure.repositories.party_repository import PartyRepository
 from src.app.infrastructure.repositories.tax_code_repository import (
     TaxCodeRepository,
 )
+from src.app.infrastructure.repositories.bank_reconciliation_repository import (
+    BankReconciliationRepository,
+)
 
 
 class UnitOfWork:
@@ -60,6 +63,7 @@ class UnitOfWork:
         self.cost_centers = CostCenterRepository(self._conn)
         self.parties = PartyRepository(self._conn)
         self.tax_codes = TaxCodeRepository(self._conn)
+        self.bank_reconciliation = BankReconciliationRepository(self._conn)
 
         # HR
         self.employees = EmployeeRepository(self._conn)
