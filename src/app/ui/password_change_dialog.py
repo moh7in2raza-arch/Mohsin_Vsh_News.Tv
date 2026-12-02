@@ -19,6 +19,51 @@ class PasswordChangeDialog(QDialog):
         self.session = None
         self.setWindowTitle("Change Password")
         self.setModal(True)
+        self.setStyleSheet("""
+            QDialog {
+                background-color: #111827;
+                color: #F8FAFC;
+            }
+            QLabel {
+                color: #F8FAFC;
+                background: transparent;
+            }
+            QLineEdit {
+                background-color: #FFFFFF;
+                color: #0F172A;
+                border: 1px solid #475569;
+                border-radius: 6px;
+                padding: 8px;
+                selection-background-color: #DC2626;
+            }
+            QLineEdit:focus {
+                border: 2px solid #DC2626;
+            }
+            QPushButton#acceptButton {
+                background-color: #DC2626;
+                color: #FFFFFF;
+                border: 1px solid #DC2626;
+                border-radius: 6px;
+                padding: 8px 18px;
+                font-weight: bold;
+            }
+            QPushButton#acceptButton:hover {
+                background-color: #991B1B;
+                border-color: #991B1B;
+            }
+            QPushButton#cancelButton {
+                background-color: #1E293B;
+                color: #F8FAFC;
+                border: 1px solid #475569;
+                border-radius: 6px;
+                padding: 8px 18px;
+                font-weight: bold;
+            }
+            QPushButton#cancelButton:hover {
+                background-color: #334155;
+                border-color: #64748B;
+            }
+        """)
 
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("Change your password before continuing."))
@@ -38,6 +83,12 @@ class PasswordChangeDialog(QDialog):
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok
             | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setObjectName(
+            "acceptButton"
+        )
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setObjectName(
+            "cancelButton"
         )
         buttons.accepted.connect(self._change_password)
         buttons.rejected.connect(self.reject)
