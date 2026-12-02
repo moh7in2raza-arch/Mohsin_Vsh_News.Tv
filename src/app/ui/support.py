@@ -25,6 +25,7 @@ from src.app.application.services.employee_service import (
     EmployeeDocumentError,
     EmployeeError,
 )
+from src.app.application.services.hr_document_service import HrDocumentError
 from src.app.application.services.permission_service import PermissionDenied
 from src.app.application.services.cost_center_service import CostCenterError
 from src.app.application.services.party_service import PartyError
@@ -41,6 +42,7 @@ USER_ERRORS = (
     AccountError,
     EmployeeDocumentError,
     EmployeeError,
+    HrDocumentError,
     CostCenterError,
     PartyError,
     PayrollError,

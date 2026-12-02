@@ -25,6 +25,7 @@ from src.app.ui.admin_views import (
 )
 from src.app.ui.dashboard_view import DashboardView
 from src.app.ui.employees_view import EmployeesView
+from src.app.ui.hr_document_view import HrDocumentCenterView
 from src.app.ui.module_shell import VshModuleShellWindow
 from src.app.ui.reports_view import ReportsView
 from src.app.ui.vouchers_view import VouchersView
@@ -39,6 +40,7 @@ _MODULE_REGISTRY = {
     "Cost Centers": (P.COST_CENTER_MANAGE, "master_data", "Cost Centers", CostCentersView, "Cost Center Master", False),
     "Tax Codes": (P.TAX_CODE_MANAGE, "master_data", "Tax Codes", TaxCodesView, "Sales and Purchase Tax Setup", False),
     "Employees": (_EMPLOYEE_VIEW, "master_data", "Employee Directory", EmployeesView, "Staff & HR Master", False),
+    "HR Documents": (_EMPLOYEE_VIEW, "hr_payroll", "HR Document Center", HrDocumentCenterView, "Approved Employee Forms", False),
     "Customers": (P.ACCOUNT_MANAGE, "master_data", "Customers Master", CustomersView, "Receivable Sub-Ledger", False),
     "Suppliers": (P.ACCOUNT_MANAGE, "master_data", "Suppliers Master", SuppliersView, "Payable Sub-Ledger", False),
     "Vouchers": (P.VOUCHER_VIEW, "transactions", "Vouchers & Journal Entries", VouchersView, "All Vouchers", False),

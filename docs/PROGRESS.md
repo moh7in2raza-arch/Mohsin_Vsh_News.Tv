@@ -10,6 +10,7 @@
 
 - [x] Attendance import and payroll implemented and committed; full suite: 111 passed.
 - [x] Live PostgreSQL schema version: 22.
+- [x] HR Document Center partial implementation; full suite: 120 passed; schema version remains 22.
 
 ## Phases
 
@@ -27,11 +28,11 @@
 - [x] Phase 4: Attendance and payroll (111 tests pass; schema version 22)
   - [x] iVMS CSV/XLS/XLSX attendance import, row validation, duplicate protection, and import logs (105 tests pass; schema version 21)
   - [x] Salary structures, attendance-based calculations, payroll runs, payslip PDF export, and accounting voucher posting
-- [ ] Phase 5: HR Document Center
+- [ ] Phase 5: partial — blocked on approved masters for 16 document types
   - [x] 5a Existing approved-form helper extraction to the application service layer; the UI import path remains backward compatible (111 tests pass; no migration; schema version 22)
-  - [ ] 5b HR Document Center generation is blocked pending approved masters and mappings for the 16 types in `docs/hr_template_inventory.md`. Do not generate placeholders or show pending types as available.
-  - [ ] Approval input: approved wording/layout, exact mapped and required fields, blank signature/approval areas, access classification/permissions, and retention requirements for each generated document type.
-  - [ ] The existing Employee Application Form remains the only approved HR master and continues to require `employee.sensitive_export`. Employee file attachments are a separate workflow with the existing LocalAppData, 10 MiB, PDF/DOCX/JPG/JPEG/PNG and role rules in `docs/DECISIONS.md`; no retention period is recorded there.
+  - [x] 5b Registry and generation engine: Employee Application Form only; the other 16 types are registered as pending, disabled in the UI, and rejected by the service; generation/export requires `employee.manage` and `employee.sensitive_export`; no migration (120 tests pass; schema version 22).
+  - [ ] 5c Supply approved masters, mappings, required fields, and signature layouts for the 16 types listed in `docs/NEEDS_INPUT.md`.
+  - [x] Output destination, no-auto-deletion, and permission decisions recorded in `docs/DECISIONS.md`. Generated HR documents use `generated/hr_documents/` by default and remain separate from employee attachments.
 - [ ] Phase 6: Backup, packaging, operations
 - [ ] Phase 7: Documentation cleanup and final report
 

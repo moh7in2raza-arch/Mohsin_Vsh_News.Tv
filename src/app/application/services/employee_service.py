@@ -31,6 +31,14 @@ class EmployeeError(ValueError):
     pass
 
 
+def employee_document_storage_root(document_root: Path | None = None) -> Path:
+    if document_root is not None:
+        return Path(document_root)
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    base = Path(local_app_data) if local_app_data else Path.home() / "AppData" / "Local"
+    return base / "VSH ERP" / "employee-documents"
+
+
 class EmployeeService:
     def __init__(self, uow_factory=UnitOfWork, document_root: Path | None = None):
         self._uow_factory = uow_factory
@@ -216,11 +224,7 @@ class EmployeeService:
         return path
 
     def _storage_root(self) -> Path:
-        if self._document_root is not None:
-            return self._document_root
-        local_app_data = os.environ.get("LOCALAPPDATA")
-        base = Path(local_app_data) if local_app_data else Path.home() / "AppData" / "Local"
-        return base / "VSH ERP" / "employee-documents"
+        return employee_document_storage_root(self._document_root)
 
     @staticmethod
     def _copy_document(source: Path, target: Path) -> int:

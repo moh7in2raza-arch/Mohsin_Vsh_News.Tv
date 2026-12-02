@@ -33,14 +33,6 @@ from src.app.ui.support import (
     export_table,
     fill_table,
 )
-from src.app.ui.employee_document import (
-    EmployeeDocumentError,
-    generate_pdf,
-    populate_employee_docx,
-    preview_employee_pdf,
-    print_employee_docx,
-)
-
 
 class EmployeesView(QWidget):
     def __init__(self, services=None, session=None):
@@ -312,12 +304,13 @@ class EmployeesView(QWidget):
     def _last_saved_employee(self):
         if (
             self._session is None
+            or not self._session.has(P.EMPLOYEE_MANAGE)
             or not self._session.has(P.EMPLOYEE_SENSITIVE_EXPORT)
         ):
             QMessageBox.warning(
                 self,
                 "Access Denied",
-                "Employee sensitive-data export permission is required.",
+                "Employee management and sensitive-data export permissions are required.",
             )
             return None
         employee = getattr(self, "_last_employee", None)
@@ -337,62 +330,137 @@ class EmployeesView(QWidget):
         employee = self._last_saved_employee()
         if employee is None:
             return
-        try:
-            preview_directory = Path.cwd() / "generated" / "employee_forms"
-            preview_employee_pdf(employee, preview_directory)
-        except EmployeeDocumentError as ex:
-            QMessageBox.critical(self, "Official Employee Form", str(ex))
+        service = self._hr_document_service()
+        if service is None:
+            return
+        ok, pdf_path = call_service(
+            self,
+            service.preview_pdf,
+            self._session,
+            employee.employee_id,
+            "employee_application_form",
+        )
+        if ok and not QDesktopServices.openUrl(
+            QUrl.fromLocalFile(str(pdf_path))
+        ):
+            QMessageBox.critical(
+                self,
+                "Official Employee Form",
+                "The generated PDF could not be opened for preview.",
+            )
 
     def save_official_docx(self):
         employee = self._last_saved_employee()
         if employee is None:
             return
+        service = self._hr_document_service()
+        if service is None:
+            return
+        initial_path = self._hr_document_default_path(
+            service, employee.employee_id, ".docx"
+        )
+        if initial_path is None:
+            return
         path, _ = QFileDialog.getSaveFileName(
             self,
             "Save Employee Application Form",
-            f"{employee.employee_id}_Employee_Application_Form.docx",
+            str(initial_path),
             "Word Document (*.docx)",
         )
         if not path:
             return
-        try:
-            populate_employee_docx(employee, Path(path))
-        except EmployeeDocumentError as ex:
-            QMessageBox.critical(self, "Official Employee Form", str(ex))
-            return
-        QMessageBox.information(self, "Saved", f"Employee application form saved to:\n{path}")
+        ok, output = call_service(
+            self,
+            service.generate_docx,
+            self._session,
+            employee.employee_id,
+            "employee_application_form",
+            Path(path),
+        )
+        if ok:
+            QMessageBox.information(
+                self, "Saved", f"Employee application form saved to:\n{output}"
+            )
 
     def save_official_pdf(self):
         employee = self._last_saved_employee()
         if employee is None:
             return
+        service = self._hr_document_service()
+        if service is None:
+            return
+        initial_path = self._hr_document_default_path(
+            service, employee.employee_id, ".pdf"
+        )
+        if initial_path is None:
+            return
         path, _ = QFileDialog.getSaveFileName(
             self,
             "Save Employee Application Form PDF",
-            f"{employee.employee_id}_Employee_Application_Form.pdf",
+            str(initial_path),
             "PDF (*.pdf)",
         )
         if not path:
             return
-        try:
-            temporary_docx = Path.cwd() / "generated" / "employee_forms" / f"{employee.employee_id}_Employee_Application_Form.docx"
-            populate_employee_docx(employee, temporary_docx)
-            generate_pdf(temporary_docx, Path(path))
-        except (EmployeeDocumentError, OSError) as ex:
-            QMessageBox.critical(self, "Official Employee Form", str(ex))
-            return
-        QMessageBox.information(self, "Saved", f"Employee application form PDF saved to:\n{path}")
+        ok, output = call_service(
+            self,
+            service.generate_pdf,
+            self._session,
+            employee.employee_id,
+            "employee_application_form",
+            Path(path),
+        )
+        if ok:
+            QMessageBox.information(
+                self, "Saved", f"Employee application form PDF saved to:\n{output}"
+            )
 
     def print_official_form(self):
         employee = self._last_saved_employee()
         if employee is None:
             return
+        service = self._hr_document_service()
+        if service is None:
+            return
+        ok, _ = call_service(
+            self,
+            service.print_document,
+            self._session,
+            employee.employee_id,
+            "employee_application_form",
+        )
+        if ok:
+            QMessageBox.information(
+                self,
+                "Official Employee Form",
+                "Document sent to Microsoft Word for printing.",
+            )
+
+    def _hr_document_service(self):
+        service = getattr(self._services, "hr_documents", None)
+        if service is None:
+            QMessageBox.critical(
+                self,
+                "HR Document Center",
+                "HR document service is not configured.",
+            )
+        return service
+
+    def _hr_document_default_path(self, service, employee_code, suffix):
+        output_directory = service.default_output_directory()
         try:
-            temporary_docx = Path.cwd() / "generated" / "employee_forms" / f"{employee.employee_id}_Employee_Application_Form.docx"
-            populate_employee_docx(employee, temporary_docx)
-            print_employee_docx(temporary_docx)
-        except EmployeeDocumentError as ex:
-            QMessageBox.critical(self, "Official Employee Form", str(ex))
+            output_directory.mkdir(parents=True, exist_ok=True)
+        except OSError as error:
+            QMessageBox.critical(
+                self,
+                "Official Employee Form",
+                f"Unable to create the default output folder: {error}",
+            )
+            return None
+        return (
+            output_directory
+            / f"{employee_code}_Employee_Application_Form{suffix}"
+        )
 
     def refresh(self):
         if self._services is None or not hasattr(self._services, "employees"):

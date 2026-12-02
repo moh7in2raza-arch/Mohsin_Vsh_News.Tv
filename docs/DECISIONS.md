@@ -94,3 +94,18 @@
   permission is granted to Admin and Accountant; voucher workflow permissions
   remain independently required to post. Payslips use the shared VSH PDF
   print/export workflow and contain only calculated payroll facts.
+- HR Document Center decisions supplied on 2026-12-02:
+  - The user selects the output path in a Save dialog, defaulting to
+    `generated/hr_documents/`. Generated HR forms remain separate from employee
+    file attachments.
+  - Generated HR documents are not automatically deleted; no retention rule is
+    applied.
+  - Every HR document generation or export requires both `employee.manage` and
+    `employee.sensitive_export`. These checks are enforced by the application
+    service.
+  - Required fields, mappings, and signature/approval areas are sourced only
+    from each approved master. No placeholder document or inferred mapping is
+    permitted.
+  - The Employee Application Form is currently the only enabled HR document.
+    The other 16 registry entries remain pending approved masters and cannot
+    be generated.

@@ -169,6 +169,17 @@ class EmployeeRepository:
             )
         return [row["name"] for row in rows]
 
+    def list_document_candidates(self) -> list[dict]:
+        with self._connection() as conn:
+            return fetch_all(
+                conn,
+                """SELECT e.employee_code, e.full_name,
+                          COALESCE(d.name, '') AS department
+                   FROM employees e
+                   LEFT JOIN departments d ON d.id = e.department_id
+                   ORDER BY e.full_name, e.employee_code""",
+            )
+
     def list_all(
         self, query: str | None = None, limit: int | None = None, offset: int = 0
     ) -> list[dict]:

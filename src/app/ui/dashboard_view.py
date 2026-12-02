@@ -61,7 +61,7 @@ class DashboardView(QWidget):
         {"title": "Transactions", "color": "#22C55E", "icon": "⇄", "items": ["Payment", "Receipt", "Journal", "Sales"]},
         {"title": "Financial Reports", "color": "#A855F7", "icon": "📊", "items": ["Ledger", "Trial Balance", "P&L Statement", "Balance Sheet"]},
         {"title": "Statements & Reconcile", "color": "#F97316", "icon": "📄", "items": ["Statements", "Reconcile"]},
-        {"title": "Attendance & Payroll", "color": "#06B6D4", "icon": "🪪", "items": ["Attendance", "Payroll", "Salary Reports"]},
+        {"title": "Attendance & Payroll", "color": "#06B6D4", "icon": "🪪", "items": ["Attendance", "Payroll", "Salary Reports", "HR Documents"]},
         {"title": "Settings", "color": "#64748B", "icon": "⚙", "items": ["Users & Roles", "System Settings", "Company Profile"]},
         {"title": "Backup & Restore", "color": "#EF4444", "icon": "↻", "items": ["Backup Database", "Restore Database"]},
         {"title": "Media & Broadcast", "color": "#14B8A6", "icon": "📺", "items": ["Ad Schedules", "Program Logs", "Client Billing"]},
