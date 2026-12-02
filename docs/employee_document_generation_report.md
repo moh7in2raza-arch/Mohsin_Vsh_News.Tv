@@ -2,8 +2,8 @@
 
 ## Current project verification
 
-Current full pytest suite: **125 passed**. Current PostgreSQL schema version:
-**22**.
+Current full pytest suite: **129 passed**. Current PostgreSQL schema version:
+**24** (verified 2026-12-02).
 
 ## Workflow
 

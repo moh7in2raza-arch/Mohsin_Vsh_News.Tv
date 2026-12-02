@@ -2,11 +2,11 @@
 
 ## Current project verification
 
-This analysis records an earlier schema-11 migration attempt. The current
-PostgreSQL schema version is **22**, the current full pytest suite passes
-**125 tests**, and the live read-only accounting integrity validator passes.
-The historical schema and migration notes below describe the state at the
-time of that analysis, not the current database.
+This analysis records an earlier schema-11 migration attempt. As of
+2026-12-02, the current PostgreSQL schema version is **24**, the full pytest
+suite passes **129 tests**, and the live read-only accounting integrity
+validator passes. The historical schema and migration notes below describe the
+state at the time of that analysis, not the current database.
 
 ## Result
 

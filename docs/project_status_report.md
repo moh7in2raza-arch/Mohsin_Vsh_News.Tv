@@ -4,9 +4,10 @@ Generated: 2026-11-26 16:45  |  Folder: C:\Mohsin_Vsh_News.tv
 
 ## Current project verification
 
-This generated snapshot is historical. The current PostgreSQL schema version
-is 22, and the current full pytest suite passes **125 tests**. The live
-read-only database validator also passes its accounting integrity checks.
+This generated snapshot is historical. As of 2026-12-02, the current
+PostgreSQL schema version is **24**, the full pytest suite passes **129 tests**,
+and the live read-only database validator passes its accounting integrity
+checks. Details below remain a snapshot from the generated date.
 
 ## 1. Tools
 

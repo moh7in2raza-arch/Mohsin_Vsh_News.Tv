@@ -109,3 +109,17 @@
   - The Employee Application Form is currently the only enabled HR document.
     The other 16 registry entries remain pending approved masters and cannot
     be generated.
+- Windows pytest exit investigation on 2026-12-02:
+  - The reported process status `-1073740791` is Windows status `0xC0000409`.
+    It was not reproduced in this session: the existing Qt shell shutdown
+    smoke test passed in 10 separate pytest processes (2 tests each), and the
+    complete suite passed with 129 tests. The current release-build script
+    also completed its full 129-test run and exited successfully.
+  - The repository already contains an orderly Qt teardown fix in
+    `Shell.shutdown()` and an existing `test_shell_smoke.py` regression test.
+    The historical `docs/qt_crash_report.md` documents a distinct reproduced
+    status, `0xC0000005`; that evidence does not establish the cause of
+    `0xC0000409`.
+  - No exact command, crash dump, native stack, or reproducible failure was
+    available for `0xC0000409`. Its root cause remains undetermined; no
+    speculative production change was made.

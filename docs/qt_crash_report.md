@@ -2,8 +2,8 @@
 
 ## Current project verification
 
-Current full pytest suite: **125 passed**. Current PostgreSQL schema version:
-**22**.
+As of 2026-12-02, the full pytest suite passes **129 tests** and the current
+PostgreSQL schema version is **24**.
 
 ## Finding
 
@@ -57,3 +57,14 @@ opened module windows, and the smoke test uses the same shutdown path.
   above is reproduced and fixed; if the reported crash occurs during an active
   session rather than on exit, its exact native stack still needs a dump to
   correlate.
+
+## Separate reported status: `-1073740791`
+
+The status `-1073740791` corresponds to Windows `0xC0000409`, not the
+`0xC0000005` status documented above. On 2026-12-02, the existing
+`tests/unit/test_shell_smoke.py` passed in 10 separate pytest processes, with
+both tests passing and each process exiting `0`. The complete 129-test suite
+also passed, as did the current release-build script's test and packaging run.
+This second status was not reproduced, and no crash dump, native stack, or
+exact command was available. Its cause is therefore unknown; the existing
+teardown fix must not be presented as a verified fix for `0xC0000409`.

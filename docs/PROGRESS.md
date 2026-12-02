@@ -1,6 +1,6 @@
 # ERP Completion Progress
 
-## Live baseline
+## Original phase-plan baseline (historical)
 
 - [x] Repository state checked; `main` is clean and `git pull` reported up to date.
 - [x] Full baseline test suite: 47 passed.
@@ -8,11 +8,21 @@
 
 ## Current verified state
 
+- [x] As of 2026-12-02, live PostgreSQL schema version: 24.
+- [x] As of 2026-12-02, full pytest suite: 129 passed.
+- [x] Repeated the Qt shell smoke test in 10 separate processes: 2 passed per
+  run; every process exited 0. The separately reported `-1073740791`
+  (`0xC0000409`) remains unreproduced; evidence is recorded in
+  `docs/DECISIONS.md`.
+- [x] Current `scripts\build_release.bat` completed its full test run and
+  Windows packaging successfully; the bundle uses the current migration glob.
 - [x] Attendance import and payroll implemented and committed; full suite: 111 passed.
 - [x] Live PostgreSQL schema version: 24.
 - [x] HR Document Center partial implementation; full suite: 120 passed; schema version remains 22.
 - [x] Phase 6a database backup/restore commands implemented with custom-format archive verification, new-database-only restore, and live integrity validation; full suite: 125 passed; schema version remains 22.
-- [x] Phase 6 packaging and release build verified: PyInstaller bundle includes 22 SQL migrations, required branding, voucher template, and approved HR master; Inno Setup installer compiled successfully.
+- [x] Phase 6 packaging and release build verified: the current PyInstaller
+  bundle includes 24 SQL migrations, required branding, voucher template, and
+  approved HR master; Inno Setup installer compiled successfully.
 - [x] Current full pytest suite: 129 passed.
 - [x] Current live-database validation: schema version 24; accounting integrity checks pass.
 
@@ -45,10 +55,12 @@
   - [x] 5b Registry and generation engine: Employee Application Form only; the other 16 types are registered as pending, disabled in the UI, and rejected by the service; generation/export requires `employee.manage` and `employee.sensitive_export`; no migration (120 tests pass; schema version 22).
   - [ ] 5c Supply approved masters, mappings, required fields, and signature layouts for the 16 types listed in `docs/NEEDS_INPUT.md`.
   - [x] Output destination, no-auto-deletion, and permission decisions recorded in `docs/DECISIONS.md`. Generated HR documents use `generated/hr_documents/` by default and remain separate from employee attachments.
-- [x] Phase 6: Backup, packaging, operations (125 tests pass; schema version 22; target-machine checks remain on the supplied checklist)
+- [x] Phase 6: Backup, packaging, operations (revalidated 2026-12-02: 129 tests pass; schema version 24; target-machine checks remain on the supplied checklist)
   - [x] 6a PostgreSQL custom-format backup, archive verification, restore to a new database only, and restore integrity validation (125 tests pass; schema version 22)
   - [x] 6b PyInstaller and Inno Setup install/upgrade packaging, plus clean release build script (release build and installer compilation succeeded)
   - [x] 6c Clean-machine Word/PDF/print, install/upgrade, and backup/restore checklist supplied in `docs/CLEAN_MACHINE_TEST_CHECKLIST.md`
-- [x] Phase 7: Documentation cleanup and final report (legacy reports annotate current schema/test status; see `docs/FINAL_REPORT.md`)
+- [ ] Phase 7: Final report and active report headers refreshed (schema 24;
+  129 tests). The dated UTF-16 `docs/scan_latest.md` snapshot remains
+  historical and still contains its original schema/test figures.
 
 Update this checklist after each slice is implemented, fully tested, and committed.
