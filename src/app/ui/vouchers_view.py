@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from src.app.domain.security import permissions as P
-from src.app.domain.workflow import TRANSITIONS, can_transition
+from src.app.domain.workflow import can_transition
 from src.app.ui.report_headings import VOUCHER_HEADINGS
 from src.app.ui.support import (
     call_service,
@@ -37,6 +37,20 @@ from src.app.application.services.voucher_v2_pdf_service import (
 )
 
 _HEADERS = VOUCHER_HEADINGS
+_STATUS_FILTERS = (
+    ("All", None),
+    ("Prepared", "Draft"),
+    ("Checked", "Checked"),
+    ("Submitted (legacy)", "Submitted"),
+    ("Approved", "Approved"),
+    ("Posted", "Posted"),
+    ("Reversed", "Reversed"),
+    ("Deleted", "Deleted"),
+)
+_STATUS_LABELS = {
+    "Draft": "Prepared",
+    "Submitted": "Submitted (legacy)",
+}
 
 
 def _table() -> QTableWidget:
@@ -65,7 +79,8 @@ class VouchersView(QWidget):
         self._preview_file = None
 
         self.status_filter = QComboBox()
-        self.status_filter.addItems(["All", *TRANSITIONS])
+        for label, value in _STATUS_FILTERS:
+            self.status_filter.addItem(label, value)
         self.status_filter.currentIndexChanged.connect(self.refresh)
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Voucher no., party, reference...")
@@ -75,11 +90,13 @@ class VouchersView(QWidget):
 
         self.btn_new = self._button("New voucher", self._new, primary=True)
         self.btn_new_contra = self._button("New Contra", self._new_contra)
-        self.btn_edit = self._button("Edit draft", self._edit_selected)
-        self.btn_delete = self._button("Delete draft", self._delete_selected)
-        self.btn_submit = self._button("Submit", lambda: self._move("submit"))
+        self.btn_edit = self._button("Edit Prepared", self._edit_selected)
+        self.btn_delete = self._button("Delete Prepared", self._delete_selected)
+        self.btn_submit = self._button("Check", lambda: self._move("check"))
         self.btn_approve = self._button("Approve", lambda: self._move("approve"))
-        self.btn_back = self._button("Return to draft", lambda: self._move("return_to_draft"))
+        self.btn_back = self._button(
+            "Return to Prepared", lambda: self._move("return_to_draft")
+        )
         self.btn_post = self._button("Post", lambda: self._move("post", confirm=True))
         self.btn_reverse = self._button("Reverse", lambda: self._move("reverse", confirm=True))
         self.btn_print = QToolButton()
@@ -127,18 +144,23 @@ class VouchersView(QWidget):
         return self._rows[r] if 0 <= r < len(self._rows) else None
 
     def refresh(self) -> None:
-        status = self.status_filter.currentText()
-        ok, rows = call_service(self, self._vouchers.list_vouchers, self._session,
-                                None if status == "All" else status,
-                                self.search_input.text().strip() or None)
+        status = self.status_filter.currentData()
+        ok, rows = call_service(
+            self,
+            self._vouchers.list_vouchers,
+            self._session,
+            status,
+            self.search_input.text().strip() or None,
+        )
         self._rows = rows if ok else []
         self.table.blockSignals(True)
         self.table.clear()
         for voucher in self._rows:
+            display_status = _STATUS_LABELS.get(voucher.status, voucher.status)
             self.table.addItem(
                 f"{voucher.voucher_type} | {voucher.voucher_no} | "
                 f"{voucher.voucher_date:%d-%b-%Y} | "
-                f"{voucher.narration or ''} | {voucher.status}"
+                f"{voucher.narration or ''} | {display_status}"
             )
         self.table.setCurrentRow(-1)
         self.table.blockSignals(False)
@@ -201,7 +223,7 @@ class VouchersView(QWidget):
         self.btn_delete.setEnabled(
             bool(v and status == "Draft" and s.has(P.VOUCHER_DELETE_DRAFT))
         )
-        self.btn_submit.setEnabled(allowed("Submitted", P.VOUCHER_SUBMIT))
+        self.btn_submit.setEnabled(allowed("Checked", P.VOUCHER_CHECK))
         self.btn_approve.setEnabled(allowed("Approved", P.VOUCHER_APPROVE))
         self.btn_back.setEnabled(allowed("Draft", P.VOUCHER_APPROVE))
         self.btn_post.setEnabled(allowed("Posted", P.VOUCHER_POST))

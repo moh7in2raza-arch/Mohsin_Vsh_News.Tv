@@ -9,11 +9,20 @@
 ## Current verified state
 
 - [x] Attendance import and payroll implemented and committed; full suite: 111 passed.
-- [x] Live PostgreSQL schema version: 22.
+- [x] Live PostgreSQL schema version: 24.
 - [x] HR Document Center partial implementation; full suite: 120 passed; schema version remains 22.
 - [x] Phase 6a database backup/restore commands implemented with custom-format archive verification, new-database-only restore, and live integrity validation; full suite: 125 passed; schema version remains 22.
 - [x] Phase 6 packaging and release build verified: PyInstaller bundle includes 22 SQL migrations, required branding, voucher template, and approved HR master; Inno Setup installer compiled successfully.
-- [x] Current live-database validation: schema version 22; accounting integrity checks pass.
+- [x] Current full pytest suite: 129 passed.
+- [x] Current live-database validation: schema version 24; accounting integrity checks pass.
+
+## Voucher Management Finalization
+
+- [x] Inspected the existing workflow, permissions, posting, repositories, ledger/report integration, PDF output, tests, and live schema; gap inventory is in `docs/reports/voucher_finalization_gap_report.md`.
+- [x] Added the Checked approval stage, service permission/audit event, and Prepared/Checked UI labels; migration 0023 was applied through the backup-protected migrator and its archive was verified with `pg_restore --list`.
+- [x] Added independent PV/RV/JV/CV sequences in migration 0024; the migration backup was verified, existing voucher rows/numbers remained unchanged, and Sales/Purchase still use the legacy shared sequence.
+- [x] Full suite: 129 passed; live accounting integrity checks pass at schema version 24.
+- [ ] Resolve the protected-template Letter page versus separate A4 V2 output before changing print layouts.
 
 ## Phases
 

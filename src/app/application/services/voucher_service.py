@@ -565,8 +565,11 @@ class VoucherService:
                 "and credit a different cash/bank account"
             )
 
+    def check(self, session: Session, voucher_id: int) -> None:
+        self._move(session, voucher_id, "Checked", P.VOUCHER_CHECK, "voucher.check")
+
     def submit(self, session: Session, voucher_id: int) -> None:
-        self._move(session, voucher_id, "Submitted", P.VOUCHER_SUBMIT, "voucher.submit")
+        self._move(session, voucher_id, "Checked", P.VOUCHER_SUBMIT, "voucher.check")
 
     def approve(self, session: Session, voucher_id: int) -> None:
         self._move(session, voucher_id, "Approved", P.VOUCHER_APPROVE, "voucher.approve")

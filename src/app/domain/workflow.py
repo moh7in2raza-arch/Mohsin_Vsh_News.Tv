@@ -1,7 +1,9 @@
 TRANSITIONS = {
-
-    "Draft": {"Submitted"},
-
+    "Draft": {"Checked"},
+    "Checked": {
+        "Approved",
+        "Draft",
+    },
     "Submitted": {
         "Approved",
         "Draft",

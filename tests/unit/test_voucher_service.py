@@ -3,6 +3,7 @@ from decimal import Decimal
 import pytest
 
 from src.app.application.services.posting_service import PostingError
+from src.app.application.services.permission_service import PermissionDenied
 from src.app.application.services.voucher_service import VoucherError, VoucherService
 from src.app.application.session import Session
 from src.app.domain.accounting.journal import JournalError, JournalLine
@@ -39,6 +40,14 @@ def test_post_translates_posting_error_to_voucher_error():
         service.post(session, 1)
 
     assert isinstance(error.value.__cause__, PostingError)
+
+
+def test_check_requires_check_permission():
+    service = VoucherService(lambda: pytest.fail("unauthorized check opened a UOW"))
+    session = Session(1, "tester", frozenset({P.VOUCHER_SUBMIT}))
+
+    with pytest.raises(PermissionDenied):
+        service.check(session, 1)
 
 
 def test_contra_requires_different_cash_accounts_on_debit_and_credit():

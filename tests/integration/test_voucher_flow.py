@@ -64,8 +64,18 @@ def test_full_voucher_lifecycle(env):
     with pytest.raises(VoucherError):                      # cannot skip approval
         vouchers.post(session, vid)
 
-    vouchers.submit(session, vid)
+    vouchers.check(session, vid)
+    assert vouchers.get_voucher(session, vid).header.status == "Checked"
+    assert conn.execute(
+        "SELECT COUNT(*) FROM journal_entries WHERE voucher_id = %s",
+        (vid,),
+    ).fetchone()[0] == 0
     vouchers.approve(session, vid)
+    assert vouchers.get_voucher(session, vid).header.status == "Approved"
+    assert conn.execute(
+        "SELECT COUNT(*) FROM journal_entries WHERE voucher_id = %s",
+        (vid,),
+    ).fetchone()[0] == 0
     vouchers.post(session, vid)
 
     tb = {r.code: r for r in reports.trial_balance(session, date.today())}
@@ -80,7 +90,7 @@ def test_full_voucher_lifecycle(env):
     actions = [r[0] for r in conn.execute(
         "SELECT action FROM audit_log WHERE entity = 'voucher' AND entity_id = %s ORDER BY id",
         (vid,)).fetchall()]
-    assert actions == ["voucher.create", "voucher.submit", "voucher.approve",
+    assert actions == ["voucher.create", "voucher.check", "voucher.approve",
                        "voucher.post", "voucher.reverse"]
 
 

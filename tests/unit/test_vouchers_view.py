@@ -1,4 +1,5 @@
 import os
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -109,6 +110,49 @@ def test_pdf_v2_action_uses_separate_service_and_save_path(monkeypatch, tmp_path
         assert generated["voucher"] is detail
         assert v1_calls == []
         assert any("PDF V2 saved" in str(message) for message in messages)
+    finally:
+        view.close()
+        app.processEvents()
+
+
+def test_prepared_voucher_exposes_check_before_approval():
+    app = QApplication.instance() or QApplication([])
+    selected = SimpleNamespace(
+        id=1,
+        voucher_no="PV-2026-000001",
+        voucher_date=date(2026, 12, 2),
+        narration="Test",
+        status="Draft",
+        voucher_type="Payment",
+    )
+    detail = SimpleNamespace(header=selected, lines=[])
+    services = SimpleNamespace(
+        vouchers=SimpleNamespace(
+            get_voucher=lambda session, voucher_id: detail,
+            list_vouchers=lambda session, status, query: [selected],
+        ),
+        accounts=SimpleNamespace(),
+        company=SimpleNamespace(),
+    )
+    view = VouchersView(
+        services,
+        Session(1, "checker", frozenset({P.VOUCHER_CHECK, P.VOUCHER_APPROVE})),
+    )
+    view._rows = [selected]
+    view.table.addItem(selected.voucher_no)
+
+    try:
+        view.refresh()
+        assert "Prepared" in view.table.item(0).text()
+        assert view.btn_submit.text() == "Check"
+        assert view.btn_submit.isEnabled()
+        assert not view.btn_approve.isEnabled()
+
+        selected.status = "Checked"
+        view._update_buttons()
+        assert not view.btn_submit.isEnabled()
+        assert view.btn_approve.isEnabled()
+        assert not view.btn_post.isEnabled()
     finally:
         view.close()
         app.processEvents()

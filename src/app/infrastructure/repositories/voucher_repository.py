@@ -4,6 +4,13 @@ class rom:
 from src.app.infrastructure.repositories._sql import fetch_all, fetch_one
 from src.app.domain.accounting.voucher_types import VOUCHER_TYPE_PREFIXES
 
+_SEPARATE_NUMBERING_SEQUENCES = {
+    "Payment": "voucher_no_pv_seq",
+    "Receipt": "voucher_no_rv_seq",
+    "Journal": "voucher_no_jv_seq",
+    "Contra": "voucher_no_cv_seq",
+}
+
 _HEADER_SQL = """
     SELECT h.id, h.voucher_no, h.voucher_date, h.narration, h.status,
            h.party_name, h.cheque_no, h.cheque_date, h.voucher_type,
@@ -24,8 +31,18 @@ class VoucherRepository:
 
     # ---- vouchers ----
     def next_voucher_no(self, year: int, voucher_type: str = "Journal") -> str:
-        n = self.conn.execute("SELECT nextval('voucher_no_seq')").fetchone()[0]
         prefix = VOUCHER_TYPE_PREFIXES[voucher_type]
+        sequence_name = _SEPARATE_NUMBERING_SEQUENCES.get(voucher_type)
+        if sequence_name is None:
+            row = self.conn.execute(
+                "SELECT nextval('voucher_no_seq')"
+            ).fetchone()
+        else:
+            row = self.conn.execute(
+                "SELECT nextval(%s::regclass)",
+                (sequence_name,),
+            ).fetchone()
+        n = row[0]
         return f"{prefix}-{year}-{n:06d}"
 
     def insert_header(
