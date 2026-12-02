@@ -28,6 +28,10 @@
   - [x] iVMS CSV/XLS/XLSX attendance import, row validation, duplicate protection, and import logs (105 tests pass; schema version 21)
   - [x] Salary structures, attendance-based calculations, payroll runs, payslip PDF export, and accounting voucher posting
 - [ ] Phase 5: HR Document Center
+  - [x] 5a Existing approved-form helper extraction to the application service layer; the UI import path remains backward compatible (111 tests pass; no migration; schema version 22)
+  - [ ] 5b HR Document Center generation is blocked pending approved masters and mappings for the 16 types in `docs/hr_template_inventory.md`. Do not generate placeholders or show pending types as available.
+  - [ ] Approval input: approved wording/layout, exact mapped and required fields, blank signature/approval areas, access classification/permissions, and retention requirements for each generated document type.
+  - [ ] The existing Employee Application Form remains the only approved HR master and continues to require `employee.sensitive_export`. Employee file attachments are a separate workflow with the existing LocalAppData, 10 MiB, PDF/DOCX/JPG/JPEG/PNG and role rules in `docs/DECISIONS.md`; no retention period is recorded there.
 - [ ] Phase 6: Backup, packaging, operations
 - [ ] Phase 7: Documentation cleanup and final report
 
