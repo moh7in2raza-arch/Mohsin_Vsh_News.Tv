@@ -18,14 +18,28 @@ class ReportService:
     def __init__(self, uow_factory=UnitOfWork):
         self._uow_factory = uow_factory
 
+    @staticmethod
+    def _require_date(value: date, label: str) -> None:
+        if not isinstance(value, date):
+            raise ValueError(f"{label} must be a date")
+
+    @classmethod
+    def _require_date_range(cls, date_from: date, date_to: date) -> None:
+        cls._require_date(date_from, "Start date")
+        cls._require_date(date_to, "End date")
+        if date_from > date_to:
+            raise ValueError("Start date must not be after end date")
+
     def trial_balance(self, session: Session, as_of: date) -> list[TrialBalanceRow]:
         PermissionService.require(session.permissions, P.REPORT_VIEW)
+        self._require_date(as_of, "As-of date")
         with self._uow_factory() as uow:
             return [TrialBalanceRow(**r) for r in uow.reports.trial_balance(as_of)]
 
     def account_ledger(self, session: Session, account_id: int,
                        date_from: date, date_to: date) -> list[LedgerRow]:
         PermissionService.require(session.permissions, P.REPORT_VIEW)
+        self._require_date_range(date_from, date_to)
         with self._uow_factory() as uow:
             opening = uow.reports.ledger_opening(account_id, date_from)
             opening += uow.reports.opening_balances(account_id, date_from)
@@ -65,6 +79,7 @@ class ReportService:
     def general_ledger(self, session: Session, date_from: date,
                        date_to: date) -> list[GeneralLedgerRow]:
         PermissionService.require(session.permissions, P.REPORT_VIEW)
+        self._require_date_range(date_from, date_to)
         with self._uow_factory() as uow:
             rows = uow.reports.general_ledger(date_from, date_to)
         result = []

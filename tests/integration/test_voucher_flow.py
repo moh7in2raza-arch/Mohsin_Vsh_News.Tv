@@ -94,6 +94,68 @@ def test_ledger_is_append_only(env):
             conn.execute("UPDATE journal_lines SET debit = debit + 1")
 
 
+def test_reports_include_opening_balances_and_posted_entries_only(env):
+    _, factory, session = env
+    accounts = AccountService(factory)
+    vouchers = VoucherService(factory)
+    reports = ReportService(factory)
+    as_of = date.today()
+    opening_date = date(2000, 1, 1)
+
+    cash = accounts.create_account(session, "T-1003", "Ledger cash", "Asset")
+    equity = accounts.create_account(session, "T-3003", "Ledger equity", "Equity")
+    income = accounts.create_account(session, "T-4003", "Ledger income", "Income")
+    accounts.set_opening_balance(
+        session, cash, opening_date, debit="100", credit="0"
+    )
+    accounts.set_opening_balance(
+        session, equity, opening_date, debit="0", credit="100"
+    )
+
+    voucher_id = vouchers.create_draft(
+        session,
+        as_of,
+        "ledger test",
+        [
+            {"account_id": cash, "debit": "25", "credit": "0"},
+            {"account_id": income, "debit": "0", "credit": "25"},
+        ],
+        voucher_type="PV",
+    )
+
+    before_post = {row.code: row for row in reports.trial_balance(session, as_of)}
+    assert before_post["T-1003"].debit == Decimal("100.00")
+    assert before_post["T-3003"].credit == Decimal("100.00")
+    assert "T-4003" not in before_post
+
+    vouchers.submit(session, voucher_id)
+    vouchers.approve(session, voucher_id)
+    vouchers.post(session, voucher_id)
+
+    trial_balance = {
+        row.code: row for row in reports.trial_balance(session, as_of)
+    }
+    assert trial_balance["T-1003"].debit == Decimal("125.00")
+    assert trial_balance["T-3003"].credit == Decimal("100.00")
+    assert trial_balance["T-4003"].credit == Decimal("25.00")
+    assert sum(row.debit for row in trial_balance.values()) == sum(
+        row.credit for row in trial_balance.values()
+    )
+
+    general_ledger = {
+        row.code: row
+        for row in reports.general_ledger(session, as_of, as_of)
+    }
+    assert general_ledger["T-1003"].opening_balance == Decimal("100.00")
+    assert general_ledger["T-1003"].debit == Decimal("25.00")
+    assert general_ledger["T-1003"].closing_balance == Decimal("125.00")
+
+    account_ledger = reports.account_ledger(session, cash, as_of, as_of)
+    assert account_ledger[0].balance == Decimal("100.00")
+    assert account_ledger[1].voucher_no.startswith("PV-")
+    assert account_ledger[1].balance == Decimal("125.00")
+
+
 def test_missing_permission_is_refused(env):
     _, factory, session = env
     weak = Session(session.user_id, "weak", frozenset({P.VOUCHER_VIEW}))

@@ -11,24 +11,83 @@ class ReportRepository:
     def __init__(self, conn):
         self.conn = conn
 
+    def _opening_balances_sql(self, cutoff_operator: str) -> str:
+        if cutoff_operator not in {"<", "<="}:
+            raise ValueError("Unsupported opening-balance cutoff")
+
+        has_table = self.conn.execute(
+            """SELECT EXISTS (
+                   SELECT 1 FROM information_schema.tables
+                   WHERE table_schema = current_schema()
+                     AND table_name = 'account_opening_balances'
+               )"""
+        ).fetchone()[0]
+        if has_table:
+            return f"""SELECT account_id,
+                              SUM(debit) - SUM(credit) AS net
+                       FROM account_opening_balances
+                       WHERE effective_date {cutoff_operator} %s
+                       GROUP BY account_id"""
+
+        columns = {
+            row[0]
+            for row in self.conn.execute(
+                """SELECT column_name
+                   FROM information_schema.columns
+                   WHERE table_schema = current_schema()
+                     AND table_name = 'accounts'
+                     AND column_name IN (
+                         'opening_balance', 'opening_balance_date'
+                     )"""
+            ).fetchall()
+        }
+        if {"opening_balance", "opening_balance_date"} <= columns:
+            return f"""SELECT id AS account_id,
+                              COALESCE(opening_balance, 0) AS net
+                       FROM accounts
+                       WHERE opening_balance_date {cutoff_operator} %s
+                         AND COALESCE(opening_balance, 0) <> 0"""
+        return """SELECT NULL::bigint AS account_id,
+                         0::numeric AS net
+                  WHERE FALSE"""
+
     def trial_balance(self, as_of) -> list[dict]:
+        opening_sql = self._opening_balances_sql("<=")
         return fetch_all(
             self.conn,
-            """SELECT a.code, a.name,
-                      GREATEST(SUM(jl.debit) - SUM(jl.credit), 0)  AS debit,
-                      GREATEST(SUM(jl.credit) - SUM(jl.debit), 0)  AS credit"""
-            + _FROM
-            + """ JOIN accounts a ON a.id = jl.account_id
-                  WHERE vh.voucher_date <= %s
-                  GROUP BY a.code, a.name ORDER BY a.code""",
-            (as_of,),
+            """WITH posted AS (
+                   SELECT jl.account_id,
+                          SUM(jl.debit) - SUM(jl.credit) AS net
+                   """ + _FROM + """
+                   WHERE vh.voucher_date <= %s
+                     AND je.kind IN ('Posting', 'Reversal')
+                   GROUP BY jl.account_id
+               ),
+               openings AS (""" + opening_sql + """)
+               SELECT a.code, a.name,
+                      GREATEST(
+                          COALESCE(posted.net, 0) + COALESCE(openings.net, 0),
+                          0
+                      ) AS debit,
+                      GREATEST(
+                          -(COALESCE(posted.net, 0) + COALESCE(openings.net, 0)),
+                          0
+                      ) AS credit
+               FROM accounts a
+               LEFT JOIN posted ON posted.account_id = a.id
+               LEFT JOIN openings ON openings.account_id = a.id
+               WHERE posted.account_id IS NOT NULL
+                  OR openings.account_id IS NOT NULL
+               ORDER BY a.code""",
+            (as_of, as_of) if "%s" in opening_sql else (as_of,),
         )
 
     def ledger_opening(self, account_id, date_from):
         row = fetch_one(
             self.conn,
             "SELECT COALESCE(SUM(jl.debit) - SUM(jl.credit), 0) AS net" + _FROM
-            + " WHERE jl.account_id = %s AND vh.voucher_date < %s",
+            + """ WHERE jl.account_id = %s AND vh.voucher_date < %s
+                  AND je.kind IN ('Posting', 'Reversal')""",
             (account_id, date_from),
         )
         return row["net"]
@@ -46,69 +105,55 @@ class ReportRepository:
                       jl.debit,
                       jl.credit""" + _FROM
             + """ WHERE jl.account_id = %s AND vh.voucher_date BETWEEN %s AND %s
+                  AND je.kind IN ('Posting', 'Reversal')
                   ORDER BY vh.voucher_date, je.id, jl.id""",
             (account_id, date_from, date_to),
         )
 
     def opening_balances(self, account_id, date_from):
-        has_table = self.conn.execute(
-            """SELECT EXISTS (
-                   SELECT 1 FROM information_schema.tables
-                   WHERE table_name = 'account_opening_balances'
-               )"""
-        ).fetchone()[0]
-        if has_table:
-            row = fetch_one(
-                self.conn,
-                """SELECT COALESCE(SUM(debit) - SUM(credit), 0) AS net
-                   FROM account_opening_balances
-                   WHERE account_id = %s AND effective_date < %s""",
-                (account_id, date_from),
-            )
-            return row["net"]
-        row = fetch_one(
-            self.conn,
-            """SELECT COALESCE(opening_balance, 0) AS net
-               FROM accounts
-               WHERE id = %s AND opening_balance_date < %s""",
-            (account_id, date_from),
+        opening_sql = self._opening_balances_sql("<=")
+        query = (
+            "SELECT COALESCE(SUM(openings.net), 0) AS net "
+            "FROM (" + opening_sql + ") openings "
+            "WHERE openings.account_id = %s"
         )
-        return row["net"] if row else 0
+        params = (date_from, account_id) if "%s" in opening_sql else (account_id,)
+        row = fetch_one(self.conn, query, params)
+        return row["net"]
 
     def general_ledger(self, date_from, date_to) -> list[dict]:
+        opening_sql = self._opening_balances_sql("<=")
+        opening_params = (date_from,) if "%s" in opening_sql else ()
         return fetch_all(
             self.conn,
             """SELECT a.code, a.name,
-                      COALESCE((
-                          SELECT SUM(ob.debit) - SUM(ob.credit)
-                          FROM account_opening_balances ob
-                          WHERE ob.account_id = a.id AND ob.effective_date < %s
-                      ), 0) +
-                      COALESCE((
-                          SELECT SUM(jl.debit) - SUM(jl.credit)
-                          FROM journal_lines jl
-                          JOIN journal_entries je ON je.id = jl.entry_id
-                          JOIN voucher_headers vh ON vh.id = je.voucher_id
-                          WHERE jl.account_id = a.id AND vh.voucher_date < %s
-                      ), 0) AS opening_balance,
-                      COALESCE((
-                          SELECT SUM(jl.debit) FROM journal_lines jl
-                          JOIN journal_entries je ON je.id = jl.entry_id
-                          JOIN voucher_headers vh ON vh.id = je.voucher_id
-                          WHERE jl.account_id = a.id
-                            AND vh.voucher_date BETWEEN %s AND %s
-                      ), 0) AS debit,
-                      COALESCE((
-                          SELECT SUM(jl.credit) FROM journal_lines jl
-                          JOIN journal_entries je ON je.id = jl.entry_id
-                          JOIN voucher_headers vh ON vh.id = je.voucher_id
-                          WHERE jl.account_id = a.id
-                            AND vh.voucher_date BETWEEN %s AND %s
-                      ), 0) AS credit
+                      COALESCE(openings.net, 0) +
+                      COALESCE(prior.net, 0) AS opening_balance,
+                      COALESCE(period.debit, 0) AS debit,
+                      COALESCE(period.credit, 0) AS credit
                FROM accounts a
+               LEFT JOIN (""" + opening_sql + """) openings
+                 ON openings.account_id = a.id
+               LEFT JOIN (
+                   SELECT jl.account_id,
+                          SUM(jl.debit) - SUM(jl.credit) AS net
+                   """ + _FROM + """
+                   WHERE vh.voucher_date < %s
+                     AND je.kind IN ('Posting', 'Reversal')
+                   GROUP BY jl.account_id
+               ) prior ON prior.account_id = a.id
+               LEFT JOIN (
+                   SELECT jl.account_id,
+                          SUM(jl.debit) AS debit,
+                          SUM(jl.credit) AS credit
+                   """ + _FROM + """
+                   WHERE vh.voucher_date BETWEEN %s AND %s
+                     AND je.kind IN ('Posting', 'Reversal')
+                   GROUP BY jl.account_id
+               ) period ON period.account_id = a.id
                WHERE a.is_active
                ORDER BY a.code""",
-            (date_from, date_from, date_from, date_to, date_from, date_to),
+            opening_params + (date_from, date_from, date_to),
         )
 
     def profit_and_loss(self, date_from, date_to) -> list[dict]:

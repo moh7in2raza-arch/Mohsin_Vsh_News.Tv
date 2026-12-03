@@ -18,6 +18,14 @@ from src.app.ui.support import call_service, fill_table, print_table
 
 _TB_HEADERS = ["Code", "Account", "Debit", "Credit"]
 _LG_HEADERS = ["Date", "Voucher", "Narration", "Debit", "Credit", "Balance"]
+_GL_HEADERS = [
+    "Code",
+    "Account",
+    "Opening Balance",
+    "Debit",
+    "Credit",
+    "Closing Balance",
+]
 
 
 def _date_edit(qdate: QDate) -> QDateEdit:
@@ -51,12 +59,14 @@ class ReportsView(QWidget):
         self._session = session
         self._tb_rows = []
         self._lg_rows = []
+        self._gl_rows = []
 
-        tabs = QTabWidget()
-        tabs.addTab(self._build_trial_balance(), "Trial balance")
-        tabs.addTab(self._build_ledger(), "Account ledger")
+        self.tabs = QTabWidget()
+        self.tabs.addTab(self._build_trial_balance(), "Trial balance")
+        self.tabs.addTab(self._build_general_ledger(), "General ledger")
+        self.tabs.addTab(self._build_ledger(), "Account ledger")
         layout = QVBoxLayout(self)
-        layout.addWidget(tabs)
+        layout.addWidget(self.tabs)
 
     # ---- trial balance ----
     def _build_trial_balance(self) -> QWidget:
@@ -108,6 +118,101 @@ class ReportsView(QWidget):
         print_table(self, "Trial balance", _TB_HEADERS, self._tb_data(),
                     subtitle=f"As of {_py(self.tb_date):%d-%b-%Y}", right_cols=(2, 3),
                     to_pdf=to_pdf)
+
+    # ---- general ledger ----
+    def _build_general_ledger(self) -> QWidget:
+        today = QDate.currentDate()
+        self.gl_from = _date_edit(QDate(today.year(), 1, 1))
+        self.gl_to = _date_edit(today)
+        run = QPushButton("Run")
+        run.setObjectName("primary")
+        self.gl_run_button = run
+        run.clicked.connect(self._run_general_ledger)
+        pdf = QPushButton("PDF")
+        pdf.clicked.connect(lambda: self._print_general_ledger(True))
+        prn = QPushButton("Print")
+        prn.clicked.connect(lambda: self._print_general_ledger(False))
+        bar = QHBoxLayout()
+        bar.addWidget(QLabel("From"))
+        bar.addWidget(self.gl_from)
+        bar.addWidget(QLabel("To"))
+        bar.addWidget(self.gl_to)
+        bar.addWidget(run)
+        bar.addStretch()
+        bar.addWidget(pdf)
+        bar.addWidget(prn)
+        self.gl_table = _table()
+        self.gl_total = QLabel()
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.addLayout(bar)
+        layout.addWidget(self.gl_table)
+        layout.addWidget(self.gl_total)
+        return page
+
+    def _gl_data(self):
+        data = [
+            (
+                row.code,
+                row.name,
+                _balance_text(row.opening_balance),
+                row.debit,
+                row.credit,
+                _balance_text(row.closing_balance),
+            )
+            for row in self._gl_rows
+        ]
+        if self._gl_rows:
+            data.append(
+                (
+                    "",
+                    "TOTAL",
+                    "",
+                    sum((row.debit for row in self._gl_rows), 0),
+                    sum((row.credit for row in self._gl_rows), 0),
+                    "",
+                )
+            )
+        return data
+
+    def _run_general_ledger(self) -> None:
+        ok, rows = call_service(
+            self,
+            self._reports.general_ledger,
+            self._session,
+            _py(self.gl_from),
+            _py(self.gl_to),
+        )
+        if ok:
+            self._gl_rows = rows
+            fill_table(
+                self.gl_table,
+                _GL_HEADERS,
+                self._gl_data(),
+                right_cols=(2, 3, 4, 5),
+            )
+            if rows:
+                data = self._gl_data()[-1]
+                self.gl_total.setText(
+                    f"Period debit {data[3]:,.2f}   "
+                    f"Period credit {data[4]:,.2f}"
+                )
+            else:
+                self.gl_total.setText("No active accounts.")
+
+    def _print_general_ledger(self, to_pdf: bool) -> None:
+        print_table(
+            self,
+            "General ledger",
+            _GL_HEADERS,
+            self._gl_data(),
+            subtitle=(
+                f"{_py(self.gl_from):%d-%b-%Y} to "
+                f"{_py(self.gl_to):%d-%b-%Y}"
+            ),
+            right_cols=(2, 3, 4, 5),
+            to_pdf=to_pdf,
+        )
 
     # ---- ledger ----
     def _build_ledger(self) -> QWidget:
