@@ -1,0 +1,317 @@
+* 9387636 (HEAD -> main, origin/main) Master
+* 6c6a34c Add Purchase voucher navigation entry
+* 95ac3cf Style password change dialog for dark theme
+* 0979513 Update latest scan verification status
+* b6f8c67 Finalize voucher checks and numbering
+* b70b0e6 Refresh project reports and publish completion status
+* 502fd72 Finalize Windows release packaging and operations checklist
+* c6ebe05 Add verified PostgreSQL backup and restore tools
+* c2f7d8c Add approved-master HR document center
+* b9d57f5 Refactor employee document helpers into service layer
+* b3b663f Add attendance-based payroll processing
+* 84d5b45 Add iVMS attendance import
+* b50828b Add read-only live accounting validator
+* 91cba6e Add bank statement reconciliation workflow
+* de13b9b Add Balance Sheet reporting and PDF export
+* 99ba9d7 Add quantities and rates to Sales and Purchase
+* ad12417 Add configurable Sales and Purchase tax
+* deedf09 Add customer and supplier subledgers
+* c7d96a4 Add opening balances to account reporting
+* 7eeacce Add cost center allocation and reporting
+* 1751478 Harden employee management workflows
+* 3a24a4c Harden authentication and employee data access
+* d1811a5 (tag: accounting-phase-2-start, tag: accounting-phase-1-complete) Add dedicated contra voucher workflow
+* 06adf41 Add separate voucher PDF V2 export
+* 5c5e1a4 Add Copilot project instructions
+* b8a8725 Ignore local pytest temp files
+* 7107e18 Fix dashboard sidebar construction and restore shell compatibility
+* d112505 Fix dashboard sidebar construction and restore shell compatibility
+* b580b5e src/app/ui/project_status_view.py
+* e00477e (tag: corporate-voucher-v2-init, origin/feature/voucher-v2, origin/feature/security-remediation, origin/feature/chart-of-accounts, feature/voucher-v2, feature/security-remediation, feature/chart-of-accounts) Initialize Corporate Voucher V2 branding configuration
+* bf2c0b4 Start Corporate Voucher V2 service
+| * 46dca17 Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - turn 7
+| * df9e6f8 Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - turn 7 start
+| * 27721fe Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - turn 6
+| * 6f99899 Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - turn 6 start
+| * ec2e52b Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - turn 5
+| * 56fcf70 Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - turn 5 start
+| * bf042e7 Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - turn 4
+| * f07608d Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - turn 4 start
+| * 0f98cdb Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - turn 3
+| * 9a07fd5 Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - turn 3 start
+| * b14546b Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - turn 2
+| * 0e94e5f Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - turn 2 start
+| * 42dde9d Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - turn 1
+| * 6daca65 Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - turn 1 start
+|  \ 
+|   * e53ab74 Agent host session 05318807-d689-4adc-92c9-8dcf39ac61b6 - baseline checkpoint
+| * 7d141ae Agent host session 71610cf5-4883-43af-80a3-07589449f081 - turn 1
+| * ee0cdd0 Agent host session 71610cf5-4883-43af-80a3-07589449f081 - turn 1 start
+|  \ 
+|   * 774d640 Agent host session 71610cf5-4883-43af-80a3-07589449f081 - baseline checkpoint
+| * 519e697 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 11
+| * fcd2e46 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 11 start
+| * edeca6e Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 10
+| * 4307bcb Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 10 start
+| * 3673c38 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 9
+| * 3f10678 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 9 start
+| * cc4d013 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 8
+| * 84667e6 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 8 start
+| * 3eb8baf Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 7
+| * ec384b4 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 7 start
+| * d224bc9 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 6
+| * 52a32b5 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 6 start
+| * 1773594 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 5
+| * 39c7649 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 5 start
+| * eb58a89 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 4
+| * 29fceca Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 4 start
+| * cfd61ce Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 3
+| * a7bbac3 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 3 start
+| * 6a65891 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 2
+| * e7e4520 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 2 start
+| * e877245 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 1
+| * 48cb844 Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - turn 1 start
+|  \ 
+|   * fc6427f Agent host session 17ad52c3-9ed5-4e7f-b8f8-50f134584d2f - baseline checkpoint
+| * 0c9fc76 Agent host session 9ca4c041-92f9-4ac1-bfaa-afea5252304e - turn 4
+| * c60b38e Agent host session 9ca4c041-92f9-4ac1-bfaa-afea5252304e - turn 4 start
+| * d5615ca Agent host session 9ca4c041-92f9-4ac1-bfaa-afea5252304e - turn 3
+| * 3b7f90d Agent host session 9ca4c041-92f9-4ac1-bfaa-afea5252304e - turn 3 start
+| * d1bbc77 Agent host session 9ca4c041-92f9-4ac1-bfaa-afea5252304e - turn 2
+| * 6c2111c Agent host session 9ca4c041-92f9-4ac1-bfaa-afea5252304e - turn 2 start
+| * a58d366 Agent host session 9ca4c041-92f9-4ac1-bfaa-afea5252304e - turn 1
+| * 9e69c7d Agent host session 9ca4c041-92f9-4ac1-bfaa-afea5252304e - turn 1 start
+|  \ 
+|   * 1c152e5 Agent host session 9ca4c041-92f9-4ac1-bfaa-afea5252304e - baseline checkpoint
+| * e96e4e7 (temp-report-changes) Update repository reports
+| * 0de0e27 (origin/master, origin/HEAD, master) Feature completed
+|/  
+* 24a6b6f (tag: voucher-v2-start, tag: voucher-v2-design-start) Remove obsolete backups and add voucher redesign assets
+|   * a9bdec2 Agent host session 56f927bd-d95b-4f05-a5ee-eba3aef57eb1 - baseline checkpoint
+| *   fdbfb65 (refs/stash) On main: before_figma_cleanup
+|/|\  
+| | * 484d3c7 untracked files on main: a3a0fcf Redesign dashboard UI with sidebar profile and navigation
+| * bfee358 index on main: a3a0fcf Redesign dashboard UI with sidebar profile and navigation
+|/  
+* a3a0fcf (origin/voucher-standard-format, origin/feature/dashboard-routing, origin/feature/accounting-validation, voucher-standard-format, feature/dashboard-routing, feature/attendance-import, feature/accounting-validation) Redesign dashboard UI with sidebar profile and navigation
+* c17978f (tag: release-candidate-v12) Phase 21 completed - schema v12 validated
+* cf8c037 Update project report and packaging dependencies
+* 4081562 Voucher: line description (migration 0011), PDF service, dialog and view updates
+* 3953175 Add ADR-041 voucher template preservation
+* 29d0b95 Add approved payment voucher master template
+* b0e2934 Freeze project bible, audits and visual mockups
+* 9b21da0 Create Project Bible and freeze architecture
+* 3cccf19 (tag: stable-db-baseline, tag: milestone-features) feature completed
+* 6e59f8f All 29 tests passed - saved progress
+* 6915a97 (tag: milestone-feature, tag: adr-baseline-v1) Feature completed
+* 67a6561 (tag: stable-vsh-dashboard, tag: milestone-name, tag: backup-before-change) Switch startup to VSH NEWS TV dashboard
+* b177994 Backup before dashboard switch
+* 7ee039b (tag: before-dashboard-switch) Fix admin views and ERP updates
+* ab7338a Step 2: move reports, SQL draft and backup files out of root and ui
+* 8c60259 (tag: checkpoint-before-cleanup) Checkpoint before structure cleanup
+* 16753a3 Start dashboard service and users module ADR route
+* 5fc11b9 Generate ADR canonical tree
+* 90f0f03 ADR cleanup phase 2 remove duplicate UI routes
+* c924d47 ADR consolidation: archive duplicate dashboards UI and SQLite route
+* 0160220 (tag: phase21-adr-consolidation, tag: backup-feature-next-step) Fix requirements.txt formatting
+* d47bd59 Stop tracking zips and SQLite prototype database
+* 54ae204 Expand README with project scope and architecture
+* 2ae07c7 Translate posting errors in voucher service, add tests
+* d281fed Fix requirements and project metadata
+* a1d7661 Add migration 0009: restrict account manage permission
+* e4d52e2 Add migration 0008: company settings and fiscal periods
+* b300c55 (tag: login-interface-fix-2026-11-19) Fix login window startup flow
+* 945de33 Phase 20: Register employee service
+* 5a63dca (tag: phase20-start) Phase 19: Employee repository migrated to PostgreSQL
+* 5b565bb (tag: phase19-recovery-stable, tag: backup-phase19-recovery, tag: backup-feature-employee-postgresql) Phase 19 recovery checkpoint
+* 56b6ddc Recovery checkpoint after Git restore
+* 02e745a (tag: prototype-sqlite-start3) Remove duplicate ADR file
+* b1b1e08 Ignore audit records
+* 41a5c26 Ignore audit records directory
+* 8bbcfa0 Add ADR-0001 architecture decision
+* cb8ad9c Connect main dashboard and employee setup
+| * 200fd6a Agent host session 8f0b3f57-6eb1-4207-abbb-d3e6456c8db5 - baseline checkpoint
+|   * 4966803 Agent host session e18d24d1-8320-42a2-b8ec-924794edd3d6 - baseline checkpoint
+| * 0b3d20a Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 8
+| * e1c4190 Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 8 start
+| * c8dc409 Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 7
+| * 3b0f511 Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 7 start
+| * 39481d8 Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 6
+| * 090b444 Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 6 start
+| * 533efb3 Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 5
+| * e95de22 Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 5 start
+| * 491bbd9 Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 4
+| * c515be9 Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 4 start
+| * eacf09b Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 3
+| * e1f8fcd Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 3 start
+| * 213e1e7 Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 2
+| * 48db063 Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 2 start
+| * 0b8a11f Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 1
+| * 01b05d3 Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - turn 1 start
+|  \ 
+|   * 1f24797 Agent host session a5361fb8-d2f1-4525-b23c-9d716926137a - baseline checkpoint
+| * 2544a65 Agent host session 4d570b5f-9c1d-4ab2-8fee-cffdd50016af - turn 1
+| * af573ee Agent host session 4d570b5f-9c1d-4ab2-8fee-cffdd50016af - turn 1 start
+|  \ 
+|   * a5a3b14 Agent host session 4d570b5f-9c1d-4ab2-8fee-cffdd50016af - baseline checkpoint
+| * 2850677 Agent host session 82759f42-54eb-4ab4-becc-453192a9041a - turn 1
+| * d464e4d Agent host session 82759f42-54eb-4ab4-becc-453192a9041a - turn 1 start
+|  \ 
+|   * 702274c Agent host session 82759f42-54eb-4ab4-becc-453192a9041a - baseline checkpoint
+| * 9baf512 Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - turn 7
+| * 7fda031 Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - turn 7 start
+| * bf07bf1 Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - turn 6
+| * a81ef6e Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - turn 6 start
+| * f15f748 Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - turn 5
+| * 40227c9 Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - turn 5 start
+| * 936fb69 Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - turn 4
+| * 8f86f23 Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - turn 4 start
+| * 8740ec1 Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - turn 3
+| * 9b5c009 Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - turn 3 start
+| * 592571f Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - turn 2
+| * 31678f9 Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - turn 2 start
+| * 03858a0 Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - turn 1
+| * aa1014e Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - turn 1 start
+|  \ 
+|   * e822d25 Agent host session 2a72058b-58b3-49d3-8aee-23ff6a82b5be - baseline checkpoint
+| * 0a9fb3c Agent host session ea86fb52-43b2-4a97-a208-743fbd7cc5f0 - turn 2
+| * 0fc3e12 Agent host session ea86fb52-43b2-4a97-a208-743fbd7cc5f0 - turn 2 start
+| * 90939a9 Agent host session ea86fb52-43b2-4a97-a208-743fbd7cc5f0 - turn 1
+| * b672fea Agent host session ea86fb52-43b2-4a97-a208-743fbd7cc5f0 - turn 1 start
+|  \ 
+|   * bfe07d1 Agent host session ea86fb52-43b2-4a97-a208-743fbd7cc5f0 - baseline checkpoint
+| * f10b399 Agent host session 0fb5d03d-5115-4f5d-9183-9816936c231b - turn 1
+| * 26302cf Agent host session 0fb5d03d-5115-4f5d-9183-9816936c231b - turn 1 start
+|  \ 
+|   * 0176c77 Agent host session 0fb5d03d-5115-4f5d-9183-9816936c231b - baseline checkpoint
+| * eace395 Agent host session 0e0c2cd7-174f-4278-84e8-e4a358fea5d7 - turn 1
+| * b113a5f Agent host session 0e0c2cd7-174f-4278-84e8-e4a358fea5d7 - turn 1 start
+|  \ 
+|   * 4dc06a7 Agent host session 0e0c2cd7-174f-4278-84e8-e4a358fea5d7 - baseline checkpoint
+| * 199589a Agent host session b1632d3c-66df-4256-945d-329956f6338a - turn 1
+| * 7eca8aa Agent host session b1632d3c-66df-4256-945d-329956f6338a - turn 1 start
+|  \ 
+|   * f12657a Agent host session b1632d3c-66df-4256-945d-329956f6338a - baseline checkpoint
+| * 0dd7c81 Agent host session 1ca6927d-f4a9-4ebf-a9ca-a60d1137dfd8 - turn 1
+| * e4d4de7 Agent host session 1ca6927d-f4a9-4ebf-a9ca-a60d1137dfd8 - turn 1 start
+|  \ 
+|   * e2d3b6f Agent host session 1ca6927d-f4a9-4ebf-a9ca-a60d1137dfd8 - baseline checkpoint
+| * ce626c3 Agent host session 30ff95f8-4d8a-428e-b750-f248f11e468d - turn 6
+| * a417ba5 Agent host session 30ff95f8-4d8a-428e-b750-f248f11e468d - turn 6 start
+| * 676edfe Agent host session 30ff95f8-4d8a-428e-b750-f248f11e468d - turn 5
+| * f4170d8 Agent host session 30ff95f8-4d8a-428e-b750-f248f11e468d - turn 5 start
+| * f91e51d Agent host session 30ff95f8-4d8a-428e-b750-f248f11e468d - turn 4
+| * 6637eef Agent host session 30ff95f8-4d8a-428e-b750-f248f11e468d - turn 4 start
+| * e2536ac Agent host session 30ff95f8-4d8a-428e-b750-f248f11e468d - turn 3
+| * 91932c5 Agent host session 30ff95f8-4d8a-428e-b750-f248f11e468d - turn 3 start
+| * bde3643 Agent host session 30ff95f8-4d8a-428e-b750-f248f11e468d - turn 2
+| * 1ec9d80 Agent host session 30ff95f8-4d8a-428e-b750-f248f11e468d - turn 2 start
+| * 35554f1 Agent host session 30ff95f8-4d8a-428e-b750-f248f11e468d - turn 1
+| * a752c8f Agent host session 30ff95f8-4d8a-428e-b750-f248f11e468d - turn 1 start
+|  \ 
+|   * dd64ec5 Agent host session 30ff95f8-4d8a-428e-b750-f248f11e468d - baseline checkpoint
+| * 9f579c3 Agent host session 2aacaf41-c3c8-4cac-a71e-b4993244ba1e - turn 1
+| * de27f6a Agent host session 2aacaf41-c3c8-4cac-a71e-b4993244ba1e - turn 1 start
+|  \ 
+|   * 72a697f Agent host session 2aacaf41-c3c8-4cac-a71e-b4993244ba1e - baseline checkpoint
+| * 42c4b98 Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - turn 7
+| * 78d5a67 Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - turn 7 start
+| * 318f09a Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - turn 6
+| * 752d77d Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - turn 6 start
+| * e6cada2 Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - turn 5
+| * 4c6755e Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - turn 5 start
+| * 555edad Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - turn 4
+| * 8cede9e Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - turn 4 start
+| * ab6e1e6 Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - turn 3
+| * ae7e32c Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - turn 3 start
+| * 651a721 Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - turn 2
+| * fa30d54 Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - turn 2 start
+| * 5d42430 Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - turn 1
+| * 78c6daa Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - turn 1 start
+|  \ 
+|   * 693748e Agent host session dfa6a4cb-5061-4431-bff1-bef90035c21c - baseline checkpoint
+| * a8c4f5b Agent host session 541da6dd-a403-439a-8fcb-24e67a64ac2f - turn 3
+| * e5c50bd Agent host session 541da6dd-a403-439a-8fcb-24e67a64ac2f - turn 3 start
+| * 0d622fe Agent host session 541da6dd-a403-439a-8fcb-24e67a64ac2f - turn 2
+| * af9f8b0 Agent host session 541da6dd-a403-439a-8fcb-24e67a64ac2f - turn 2 start
+| * 7fff315 Agent host session 541da6dd-a403-439a-8fcb-24e67a64ac2f - turn 1
+| * 2bf4e88 Agent host session 541da6dd-a403-439a-8fcb-24e67a64ac2f - turn 1 start
+|  \ 
+|   * 5e01389 Agent host session 541da6dd-a403-439a-8fcb-24e67a64ac2f - baseline checkpoint
+| * 858a4f9 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 17
+| * 4e94183 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 17 start
+| * 514adfd Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 16
+| * a0cb973 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 16 start
+| * 52eefa2 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 15
+| * f28da39 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 15 start
+| * 45986a5 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 14
+| * 741a224 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 14 start
+| * 8e5ffd3 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 13
+| * 5fbc1f6 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 13 start
+| * e7c6299 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 12
+| * 389a50d Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 12 start
+| * 501ae54 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 11
+| * ce9a6de Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 11 start
+| * eb5acae Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 10
+| * 6add255 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 10 start
+| * 76fc652 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 9
+| * 4585e0a Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 9 start
+| * fa8daa3 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 8
+| * 01c3a43 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 8 start
+| * 1c3bd6e Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 7
+| * 859daf2 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 7 start
+| * 12cb5e0 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 6
+| * 782db08 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 6 start
+| * bc938da Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 5
+| * bcc1f44 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 5 start
+| * baf6f36 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 4
+| * 435f1d5 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 4 start
+| * 4af8871 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 3
+| * 2a96168 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 3 start
+| * 3425db3 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 2
+| * 4666a24 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 2 start
+| * 943b56a Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 1
+| * 43dfa62 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - turn 1 start
+|  \ 
+|   * 367bb01 Agent host session 31e4be14-25b4-4d55-83e8-2f9b492ca71c - baseline checkpoint
+| * bceffb5 Agent host session 9b57b119-72b3-41ce-9399-b0c32b2d66fb - turn 1
+| * dc9d427 Agent host session 9b57b119-72b3-41ce-9399-b0c32b2d66fb - turn 1 start
+|  \ 
+|   * d418600 Agent host session 9b57b119-72b3-41ce-9399-b0c32b2d66fb - baseline checkpoint
+| * 510b405 Agent host session ebf7f345-edd6-4e60-994d-baf73a296f95 - turn 1
+| * 1977a17 Agent host session ebf7f345-edd6-4e60-994d-baf73a296f95 - turn 1 start
+|  \ 
+|   * efdbd4f Agent host session ebf7f345-edd6-4e60-994d-baf73a296f95 - baseline checkpoint
+| * 0d10389 (tag: backup-recovery-backup) Week 1: archive prototypes to archive/, remove Django and HR prototype
+| * 1dae8ca (tag: prototype-sqlite-start) Prototype snapshot before SQLite restructure
+|/  
+* 3db5e68 Phase 18: Professional employee management UI
+* 03c2e22 Phase 18: Employee UI redesign and style system
+* a20272b Connect employee screen to dashboard
+* 63416dc Fix dashboard runtime errors and welcome banner
+* 2ce7cc8 Phase 15: Add employee management UI
+* 25aa382 Phase 14: Add employee domain, service and repository
+* e4c137f Phase 12: Configure PostgreSQL backend and Django server
+* eaf2124 Phase 11: Add Django framework integration and initial migrations
+* 56a9701 Remove temporary files
+* 93fe8ea Fix typo in voucher_repository, move SQL draft out of migrations package
+* ffacfa0 Remove stray label line from build_exe.ps1
+* e15df7d (tag: backup-rescue) Add installer.iss, update requirements and build script
+* c176511 Fix file names to match imports
+* 2a13b6e Add voucher services, UI, tests and migration 0006 (not yet applied)
+* e612d07 Add journal and audit schema
+* 6699289 Add voucher repository skeleton
+* 5dadf03 Recover missing migration files
+* c227786 Add posting validation rules
+* 3c36b35 Create posting service with posting tests
+* 670b792 (tag: week6-complete, tag: backup-rescue-week6) Clean startup configuration and environment setup
+* 0d089ea (tag: prototype-v0) Weeks 5-6 start: permission service, workflow, voucher service skeleton, project report script
+* 0314e84 Authentication milestone complete
+* 86388b7 ADR-001: environment verified and approved
+* 1676106 Add money helpers with tests
+* 6f9b9e2 Ignore local database backup
+* bdf3c75 Ignore local database backup
+* 1617c9d Phase 3 foundation database setup completed
+ \ 
+  * c4f837e Initial project skeleton per ADR-001
+* f924528 Agent host session f95d381d-9d38-4581-bcde-f7928bb1ac4d - baseline checkpoint

@@ -1,0 +1,19 @@
+  feature/accounting-validation
+  feature/attendance-import
+  feature/chart-of-accounts
+  feature/dashboard-routing
+  feature/security-remediation
+  feature/voucher-v2
+* main
+  master
+  temp-report-changes
+  voucher-standard-format
+  remotes/origin/HEAD -> origin/master
+  remotes/origin/feature/accounting-validation
+  remotes/origin/feature/chart-of-accounts
+  remotes/origin/feature/dashboard-routing
+  remotes/origin/feature/security-remediation
+  remotes/origin/feature/voucher-v2
+  remotes/origin/main
+  remotes/origin/master
+  remotes/origin/voucher-standard-format

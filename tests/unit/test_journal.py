@@ -5,6 +5,8 @@ import pytest
 from src.app.domain.accounting.chart import ACCOUNT_TYPES, normal_balance_for
 from src.app.domain.accounting.journal import (
     JournalError,
+    VOUCHER_TYPES,
+    format_voucher_number,
     make_line,
     reverse_lines,
     validate_balanced,
@@ -54,4 +56,14 @@ def test_normal_balance_by_type():
     assert set(ACCOUNT_TYPES) == {"Asset", "Liability", "Equity", "Income", "Expense"}
     with pytest.raises(ValueError):
         normal_balance_for("Other")
+
+
+def test_supported_voucher_types_and_number_format():
+    assert VOUCHER_TYPES == ("RV", "PV", "JV", "CV")
+    assert format_voucher_number("RV", 2026, 1) == "RV-2026-00001"
+    assert format_voucher_number("PV", 2026, 42) == "PV-2026-00042"
+    assert format_voucher_number("JV", 2026, 100) == "JV-2026-00100"
+    assert format_voucher_number("CV", 2026, 999) == "CV-2026-00999"
+    with pytest.raises(JournalError):
+        format_voucher_number("XX", 2026, 1)
         

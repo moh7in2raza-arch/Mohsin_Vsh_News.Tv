@@ -16,7 +16,7 @@ from src.app.domain.workflow import TRANSITIONS, can_transition
 from src.app.ui.support import call_service, fill_table, print_table
 from src.app.ui.voucher_dialog import VoucherDialog
 
-_HEADERS = ["No.", "Date", "Narration", "Status", "Debit", "Credit"]
+_HEADERS = ["Type", "No.", "Date", "Narration", "Status", "Debit", "Credit"]
 
 
 def _table() -> QTableWidget:
@@ -84,8 +84,9 @@ class VouchersView(QWidget):
                                 None if status == "All" else status)
         self._rows = rows if ok else []
         fill_table(self.table, _HEADERS,
-                   [(v.voucher_no, v.voucher_date, v.narration or "", v.status,
-                     v.debit, v.credit) for v in self._rows])
+                   [(v.voucher_type, v.voucher_no, v.voucher_date,
+                     v.narration or "", v.status, v.debit, v.credit)
+                    for v in self._rows])
         self.detail.clear()
         self.detail.setRowCount(0)
         self._update_buttons()
@@ -145,6 +146,7 @@ class VouchersView(QWidget):
             self.refresh()
 
     def _print(self) -> None:
-        rows = [(v.voucher_no, v.voucher_date, v.narration or "", v.status, v.debit, v.credit)
+        rows = [(v.voucher_type, v.voucher_no, v.voucher_date, v.narration or "",
+                 v.status, v.debit, v.credit)
                 for v in self._rows]
-        print_table(self, "Vouchers", _HEADERS, rows, right_cols=(4, 5))
+        print_table(self, "Vouchers", _HEADERS, rows, right_cols=(5, 6))

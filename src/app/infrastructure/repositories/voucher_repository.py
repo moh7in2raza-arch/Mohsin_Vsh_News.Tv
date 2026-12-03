@@ -5,6 +5,7 @@ from src.app.infrastructure.repositories._sql import fetch_all, fetch_one
 
 _HEADER_SQL = """
     SELECT h.id, h.voucher_no, h.voucher_date, h.narration, h.status,
+           h.voucher_type,
            COALESCE((SELECT SUM(debit)  FROM voucher_lines WHERE voucher_id = h.id), 0) AS debit,
            COALESCE((SELECT SUM(credit) FROM voucher_lines WHERE voucher_id = h.id), 0) AS credit
     FROM voucher_headers h
@@ -19,16 +20,20 @@ class VoucherRepository:
         self.conn = conn
 
     # ---- vouchers ----
-    def next_voucher_no(self, year: int) -> str:
-        n = self.conn.execute("SELECT nextval('voucher_no_seq')").fetchone()[0]
-        return f"V-{year}-{n:06d}"
+    def next_voucher_no(self, year: int, voucher_type: str = "RV") -> str:
+        if voucher_type not in {"RV", "PV", "JV", "CV"}:
+            raise ValueError("Unknown voucher type")
+        sequence = f"voucher_no_{voucher_type.lower()}_seq"
+        n = self.conn.execute(f"SELECT nextval('{sequence}')").fetchone()[0]
+        return f"{voucher_type}-{year}-{n:05d}"
 
-    def insert_header(self, voucher_no, voucher_date, narration, created_by) -> int:
+    def insert_header(self, voucher_no, voucher_date, narration, created_by,
+                      voucher_type: str = "RV") -> int:
         row = self.conn.execute(
             """INSERT INTO voucher_headers
-                   (voucher_no, voucher_date, narration, status, created_by)
-               VALUES (%s, %s, %s, 'Draft', %s) RETURNING id""",
-            (voucher_no, voucher_date, narration, created_by),
+                   (voucher_no, voucher_date, narration, status, created_by, voucher_type)
+               VALUES (%s, %s, %s, 'Draft', %s, %s) RETURNING id""",
+            (voucher_no, voucher_date, narration, created_by, voucher_type),
         ).fetchone()
         return row[0]
 

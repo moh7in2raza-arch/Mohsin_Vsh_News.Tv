@@ -1,7 +1,12 @@
 from datetime import date
 from decimal import Decimal
 
-from src.app.application.dto import LedgerRow, TrialBalanceRow
+from src.app.application.dto import (
+    LedgerRow,
+    TrialBalanceRow,
+    GeneralLedgerRow,
+    FinancialStatementRow,
+)
 from src.app.application.services.permission_service import PermissionService
 from src.app.application.session import Session
 from src.app.domain.security import permissions as P
@@ -23,6 +28,7 @@ class ReportService:
         PermissionService.require(session.permissions, P.REPORT_VIEW)
         with self._uow_factory() as uow:
             opening = uow.reports.ledger_opening(account_id, date_from)
+            opening += uow.reports.opening_balances(account_id, date_from)
             rows = uow.reports.ledger_rows(account_id, date_from, date_to)
         balance = Decimal(opening)
         result = [
@@ -55,3 +61,42 @@ class ReportService:
                 )
             )
         return result
+
+    def general_ledger(self, session: Session, date_from: date,
+                       date_to: date) -> list[GeneralLedgerRow]:
+        PermissionService.require(session.permissions, P.REPORT_VIEW)
+        with self._uow_factory() as uow:
+            rows = uow.reports.general_ledger(date_from, date_to)
+        result = []
+        for r in rows:
+            opening = Decimal(r["opening_balance"])
+            debit = Decimal(r["debit"])
+            credit = Decimal(r["credit"])
+            result.append(GeneralLedgerRow(
+                r["code"], r["name"], opening, debit, credit,
+                opening + debit - credit,
+            ))
+        return result
+
+    def profit_and_loss(self, session: Session, date_from: date,
+                        date_to: date) -> list[FinancialStatementRow]:
+        PermissionService.require(session.permissions, P.REPORT_VIEW)
+        with self._uow_factory() as uow:
+            rows = uow.reports.profit_and_loss(date_from, date_to)
+        return [
+            FinancialStatementRow(
+                r["code"], r["name"],
+                Decimal(r["income_amount"] if r["type"] == "Income"
+                        else r["expense_amount"]),
+            )
+            for r in rows
+        ]
+
+    def balance_sheet(self, session: Session, as_of: date) -> list[FinancialStatementRow]:
+        PermissionService.require(session.permissions, P.REPORT_VIEW)
+        with self._uow_factory() as uow:
+            rows = uow.reports.balance_sheet(as_of)
+        return [
+            FinancialStatementRow(r["code"], r["name"], Decimal(r["net"]))
+            for r in rows
+        ]

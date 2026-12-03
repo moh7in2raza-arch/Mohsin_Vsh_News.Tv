@@ -52,10 +52,13 @@ class VoucherService:
 
     # ---- commands ----
     def create_draft(self, session: Session, voucher_date: date,
-                     narration: str, lines: list[dict]) -> int:
+                     narration: str, lines: list[dict],
+                     voucher_type: str = "RV") -> int:
         PermissionService.require(session.permissions, P.VOUCHER_CREATE)
         if not isinstance(voucher_date, date):
             raise VoucherError("Voucher date is required")
+        if voucher_type not in {"RV", "PV", "JV", "CV"}:
+            raise VoucherError("Choose a valid voucher type")
         try:
             journal_lines = [
                 make_line(l["account_id"], l.get("debit", "0"), l.get("credit", "0"))
@@ -71,9 +74,10 @@ class VoucherService:
             usable = uow.accounts.usable_ids({l.account_id for l in journal_lines})
             if any(l.account_id not in usable for l in journal_lines):
                 raise VoucherError("A voucher line uses an unknown or inactive account")
-            number = uow.vouchers.next_voucher_no(voucher_date.year)
+            number = uow.vouchers.next_voucher_no(voucher_date.year, voucher_type)
             voucher_id = uow.vouchers.insert_header(
-                number, voucher_date, (narration or "").strip() or None, session.user_id
+                number, voucher_date, (narration or "").strip() or None,
+                session.user_id, voucher_type
             )
             uow.vouchers.insert_lines(voucher_id, journal_lines)
             uow.audit.record(session.user_id, "voucher.create", "voucher", voucher_id)

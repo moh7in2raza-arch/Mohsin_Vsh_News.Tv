@@ -5,10 +5,17 @@ from decimal import Decimal
 from src.app.domain.accounting.money import to_decimal
 
 ZERO = Decimal("0.00")
+VOUCHER_TYPES = ("RV", "PV", "JV", "CV")
 
 
 class JournalError(Exception):
     pass
+
+
+def format_voucher_number(voucher_type: str, year: int, sequence: int) -> str:
+    if voucher_type not in VOUCHER_TYPES:
+        raise JournalError("Choose a valid voucher type")
+    return f"{voucher_type}-{year}-{sequence:05d}"
 
 
 @dataclass(frozen=True)

@@ -41,7 +41,10 @@ class VoucherDialog(QDialog):
         self.date.setCalendarPopup(True)
         self.date.setDisplayFormat("dd-MMM-yyyy")
         self.narration = QLineEdit()
+        self.voucher_type = QComboBox()
+        self.voucher_type.addItems(["RV", "PV", "JV", "CV"])
         form = QFormLayout()
+        form.addRow("Voucher type", self.voucher_type)
         form.addRow("Date", self.date)
         form.addRow("Narration", self.narration)
 
@@ -129,6 +132,7 @@ class VoucherDialog(QDialog):
         lines, _ = self._read()
         d = self.date.date()
         return {
+            "voucher_type": self.voucher_type.currentText(),
             "voucher_date": date(d.year(), d.month(), d.day()),
             "narration": self.narration.text().strip(),
             "lines": lines,

@@ -24,6 +24,7 @@ class VoucherRow:
     status: str
     debit: Decimal
     credit: Decimal
+    voucher_type: str = "RV"
 
 
 @dataclass(frozen=True)
@@ -70,3 +71,20 @@ class LedgerRow:
     cheque_no: str = ""
     cheque_date: date | None = None
     party_name: str = ""
+
+
+@dataclass(frozen=True)
+class GeneralLedgerRow:
+    code: str
+    name: str
+    opening_balance: Decimal
+    debit: Decimal
+    credit: Decimal
+    closing_balance: Decimal
+
+
+@dataclass(frozen=True)
+class FinancialStatementRow:
+    code: str
+    name: str
+    amount: Decimal
