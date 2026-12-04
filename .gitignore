@@ -11,3 +11,4 @@ AUDIT_RECORDS/
 *.zip
 db.sqlite3
 *.sqlite3
+figma_workspace/
