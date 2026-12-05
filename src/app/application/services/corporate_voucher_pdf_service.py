@@ -1,18 +1,19 @@
+from __future__ import annotations
+
+from pathlib import Path
+from datetime import datetime
+from decimal import Decimal
+import math
+import sys
+
+import pymupdf
+
 _BRANDING_DIR = Path("assets/branding")
 
 _LOGO_PATH = Path("assets/branding/vsh-logo.png")
-_WATERMARK_PATH = Path("assets/branding/camel-" \
-"watermark.jpg")
-
-From__future__ import annotations
-
-import math
-import sys
-from datetime import datetime
-from decimal import Decimal
-from pathlib import Path
-
-import pymupdf
+_WATERMARK_PATH = Path(
+    "assets/branding/camel-watermark.jpg"
+)
 
 from src.app.application.dto import CompanyProfile, VoucherDetail
 
