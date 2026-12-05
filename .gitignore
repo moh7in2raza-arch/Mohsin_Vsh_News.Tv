@@ -12,3 +12,16 @@ AUDIT_RECORDS/
 db.sqlite3
 *.sqlite3
 .pytest_tmp/
+
+.vscode/node_modules/
+figma_workspace/
+
+.continue/.env
+
+.vscode/node_modules/
+
+.continue/
+gemini_test/
+
+.continue/
+gemini_test/
